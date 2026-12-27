@@ -1,5 +1,7 @@
 #if DEBUG
+import AlarmKit
 import SwiftUI
+import UserNotifications
 
 /// Opens the app on one screen with example times, so each screen can be photographed: -demo today
 @MainActor
@@ -10,6 +12,7 @@ enum Demo {
     static let board = Board(iqama: [.fajr: 340, .dhuhr: 795, .asr: 960, .maghrib: 1110, .isha: 1185])
 
     static func apply(to model: AppModel) {
+        if ring { return setUpRing(model) }
         guard let name else { return }
         func clock(_ minutes: Int) { shift = Schedule.at(minutes, on: Date(), .current).timeIntervalSinceNow }
         var s = AppState()
@@ -40,11 +43,42 @@ enum Demo {
     }
 }
 
+/// For the ringing test (-ring YES): real alarms, with Fajr's a couple of minutes from now.
+extension Demo {
+    static let ring = UserDefaults.standard.bool(forKey: "ring")
+
+    static func setUpRing(_ model: AppModel) {
+        guard !model.state.setUp else { return }
+        let c = Calendar.current.dateComponents([.hour, .minute], from: Date())
+        model.state.setUp = true
+        model.state.board = board
+        model.state.board?.iqama[.fajr] = c.hour! * 60 + c.minute! + model.state.alerts.lead + 3
+        Storage.save(model.state)
+    }
+}
+
+/// Says which alarms the phone itself holds.
+struct AlarmProbe: View {
+    @State private var text = ""
+    var body: some View {
+        Text(text).font(.caption2).accessibilityIdentifier("probe")
+            .task {
+                while !Task.isCancelled {
+                    let alarms = (try? AlarmManager.shared.alarms) ?? []
+                    let backup = alarms.contains { $0.id == AlarmCenter.id("backup-\(AlertPlan.dayKey(Date()))") }
+                    let quiet = await UNUserNotificationCenter.current().pendingNotificationRequests().count
+                    text = "alarms \(alarms.count), backup today \(backup), quiet \(quiet)"
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
+    }
+}
+
 struct WidgetGallery: View {
     var body: some View {
         var state = AppState()
         state.board = Demo.board
-        let now = Schedule.at(1145, on: Date(), .current)
+        let now = Date()
         let ground = Palette.current(state, at: now).ground
         return VStack(spacing: 20) {
             WidgetFace(face: .large, state: state, now: now).frame(width: 338, height: 354).background(ground).clipShape(RoundedRectangle(cornerRadius: 28))

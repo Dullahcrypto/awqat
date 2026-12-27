@@ -18,6 +18,14 @@ final class AppModel {
         #endif
     }
 
+    func now(_ date: Date) -> Date {
+        #if DEBUG
+        date.addingTimeInterval(Demo.shift)
+        #else
+        date
+        #endif
+    }
+
     /// The alarm buttons can change the stored state while the app is away.
     func reload() {
         #if DEBUG

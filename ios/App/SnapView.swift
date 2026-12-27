@@ -41,7 +41,6 @@ struct SnapView: View {
         .foregroundStyle(ink)
         .background(Color(0x10151C).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .preferredColorScheme(.dark)
         .task { await camera.start() }
         .onDisappear { camera.stop() }
         .onChange(of: picked) { _, item in

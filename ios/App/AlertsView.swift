@@ -95,7 +95,7 @@ struct AlertsView: View {
             Spacer()
             step("plus", "More minutes") { model.change { $0.alerts.lead = min(30, $0.alerts.lead + 5) } }.disabled(lead == 30).opacity(lead == 30 ? 0.4 : 1)
         }
-        .padding(14).background(p.card, in: RoundedRectangle(cornerRadius: 24))
+        .padding(10).background(p.card, in: RoundedRectangle(cornerRadius: 24))
         .animation(.easeOut(duration: 0.2), value: lead)
     }
     private func step(_ icon: String, _ label: String, _ act: @escaping () -> Void) -> some View {
@@ -110,7 +110,7 @@ struct AlertsView: View {
             Spacer(minLength: 4)
             trailing()
         }
-        .frame(minHeight: 66)
+        .frame(minHeight: 58)
     }
 }
 

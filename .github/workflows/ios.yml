@@ -9,7 +9,7 @@ concurrency:
   group: ios
   cancel-in-progress: true
 jobs:
-  # Two halves that don't need each other, on two Macs at once.
+  # Parts that don't need each other, on their own Macs at once.
   check:
     strategy:
       fail-fast: false
@@ -17,6 +17,7 @@ jobs:
         include:
           - { part: tests, mac: macos-26 }
           - { part: photos, mac: macos-15 }
+          - { part: ring, mac: macos-15 }
     name: ${{ matrix.part }}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
@@ -40,7 +41,13 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild test-without-building -project Awqat.xcodeproj -scheme Awqat -destination "id=$PHONE" -derivedDataPath build 2>&1 | tee test.log | grep -E "error:|Test Case.*(passed|failed)|TEST|Executed" || { tail -40 test.log; exit 1; }
+          xcodebuild test-without-building -project Awqat.xcodeproj -scheme Awqat -destination "id=$PHONE" -derivedDataPath build -only-testing:AwqatTests 2>&1 | tee test.log | grep -E "error:|Test Case.*(passed|failed)|TEST|Executed" || { tail -40 test.log; exit 1; }
+      - name: Ring a real alarm
+        if: matrix.part == 'ring'
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Awqat.xcodeproj -scheme Awqat -destination "id=$PHONE" -derivedDataPath build -only-testing:AwqatUITests 2>&1 | tee test.log | grep -E "error:|Test Case.*(passed|failed)|TEST|Executed" || { grep -vE "^\s*t = " test.log | tail -150; exit 1; }
       - name: Photograph every screen
         if: matrix.part == 'photos'
         working-directory: ios
@@ -55,9 +62,10 @@ jobs:
           done
       # Small copies in the log, so the screens can be looked at without downloading anything.
       - name: Small copies
-        if: matrix.part == 'photos'
-        working-directory: ios/shots
+        if: always() && matrix.part != 'tests'
+        working-directory: ios
         run: |
+          mkdir -p shots; cd shots; for f in /tmp/ring-*.png; do [ -f $f ] && cp $f ring_$(basename ${f#/tmp/ring-}); done
           for f in *.png; do sips -Z 1100 -s format jpeg -s formatOptions 60 $f --out ${f%.png}.jpg >/dev/null; echo "PHOTO ${f%.png} $(base64 -i ${f%.png}.jpg | tr -d '\n')"; done
       - uses: actions/upload-artifact@v4
         if: always()

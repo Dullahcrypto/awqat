@@ -55,7 +55,7 @@ enum Schedule {
 enum Clock {
     static func text(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
     static func short(_ date: Date) -> String {
-        date.formatted(Date.FormatStyle().hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits))
+        String(text(date).filter { $0.isNumber || $0 == ":" || $0 == "." })
     }
     static func text(_ minutes: Int) -> String { text(Schedule.at(minutes, on: Date(), .current)) }
     static func left(_ from: Date, to: Date) -> String {

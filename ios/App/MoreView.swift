@@ -21,7 +21,7 @@ struct MoreView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let p = Palette.current(model.state, at: Date())
+        let p = Palette.current(model.state, at: model.now(Date()))
         Screen(title: "More", palette: p) {
             VStack(spacing: 0) {
                 ForEach([(WebPage.news, "newspaper"), (.watch, "play.rectangle"), (.calendar, "calendar"), (.zakat, "percent")], id: \.0) { page, icon in
@@ -56,7 +56,7 @@ struct WebPageView: View {
     var page: WebPage
 
     var body: some View {
-        let p = Palette.current(model.state, at: Date())
+        let p = Palette.current(model.state, at: model.now(Date()))
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 Button { dismiss() } label: { Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44).overlay(Circle().stroke(p.line, lineWidth: 1.5)) }.accessibilityLabel("Back")
@@ -68,7 +68,6 @@ struct WebPageView: View {
         }
         .background(p.ground.ignoresSafeArea()).foregroundStyle(p.ink)
         .toolbar(.hidden, for: .navigationBar)
-        .preferredColorScheme(p.isDark ? .dark : .light)
     }
 }
 

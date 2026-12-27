@@ -2,24 +2,14 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(AppModel.self) private var model
-    @State private var picking: Picking?
-
-    enum Picking: Identifiable { case look; var id: Self { self } }
+    @State private var choosingLook = false
 
     var body: some View {
         TimelineView(.everyMinute) { timeline in
-            page(timeline.date.addingTimeInterval(shift))
+            page(model.now(timeline.date))
         }
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(item: $picking) { _ in LookSheet() }
-    }
-
-    private var shift: TimeInterval {
-        #if DEBUG
-        Demo.shift
-        #else
-        0
-        #endif
+        .sheet(isPresented: $choosingLook) { LookSheet() }
     }
 
     private func page(_ now: Date) -> some View {
@@ -33,7 +23,7 @@ struct TodayView: View {
                         Text("\(Clock.hijri(now)), \(model.state.place.name)").font(.words(15, .regular, .subheadline))
                     }
                     Spacer()
-                    Button { picking = .look } label: { Image(systemName: "paintpalette").font(.system(size: 18)).frame(width: 44, height: 44).overlay(Circle().stroke(p.line, lineWidth: 1.5)) }
+                    Button { choosingLook = true } label: { Image(systemName: "paintpalette").font(.system(size: 18)).frame(width: 44, height: 44).overlay(Circle().stroke(p.line, lineWidth: 1.5)) }
                         .accessibilityLabel("Change the look")
                 }
                 .padding(.horizontal, 24)
@@ -78,7 +68,6 @@ struct TodayView: View {
         .background(p.ground.ignoresSafeArea())
         .foregroundStyle(p.ink)
         .animation(.easeInOut(duration: 0.9), value: p)
-        .preferredColorScheme(p.isDark ? .dark : .light)
     }
 
     private func alertNote(_ slot: Slot) -> String {
@@ -176,7 +165,7 @@ struct LookSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let p = Palette.current(model.state, at: Date())
+        let p = Palette.current(model.state, at: model.now(Date()))
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Choose a look").font(.display(28)).padding(.bottom, 6)

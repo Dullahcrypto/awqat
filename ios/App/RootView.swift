@@ -4,8 +4,25 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        TimelineView(.everyMinute) { timeline in stack.preferredColorScheme(isDark(timeline.date) ? .dark : .light) }
+            #if DEBUG
+            .overlay(alignment: .top) { if Demo.ring { AlarmProbe() } }
+            #endif
+    }
+
+    /// Decided in one place, so the phone's clock at the top stays readable on every screen.
+    private func isDark(_ now: Date) -> Bool {
+        switch model.path.last {
+        case .snap: true
+        case .check, .changed, .alerts: false
+        case .more, .web: Palette.current(model.state, at: model.now(now)).isDark
+        case nil: model.state.setUp && Palette.current(model.state, at: model.now(now)).isDark
+        }
+    }
+
+    private var stack: some View {
         @Bindable var model = model
-        NavigationStack(path: $model.path) {
+        return NavigationStack(path: $model.path) {
             Group { if model.state.setUp { TodayView() } else { FirstOpenView() } }
                 .navigationDestination(for: Route.self) { route in
                     switch route {
@@ -56,7 +73,6 @@ struct Screen<Content: View, Bottom: View>: View {
         .background(palette.ground.ignoresSafeArea())
         .foregroundStyle(palette.ink)
         .toolbar(.hidden, for: .navigationBar)
-        .preferredColorScheme(palette.isDark ? .dark : .light)
     }
 }
 
@@ -124,7 +140,6 @@ struct FirstOpenView: View {
         .background(day.ground.ignoresSafeArea())
         .foregroundStyle(day.ink)
         .toolbar(.hidden, for: .navigationBar)
-        .preferredColorScheme(.light)
         .onAppear { if !still { withAnimation(.easeOut(duration: 3).repeatForever(autoreverses: false)) { pulse = true } } }
     }
 }

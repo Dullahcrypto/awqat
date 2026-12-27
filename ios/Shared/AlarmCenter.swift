@@ -11,7 +11,7 @@ struct AwqatAlarm: AlarmMetadata {
 
 /// Puts the plan on the phone: loud alerts through AlarmKit, quiet ones as notifications.
 enum AlarmCenter {
-    struct Problem: Error, Equatable { var text: String }
+    struct Problem: Error, Equatable, Sendable { var text: String }
 
     private static let signatures = "alarmSignatures"
 
@@ -33,8 +33,24 @@ enum AlarmCenter {
     // MARK: Sync
 
     /// Makes the phone's alarms match the settings. Safe to call as often as needed: it only touches what changed.
+    /// One at a time, since two at once would try to set the same alarm twice.
     @discardableResult
     static func sync(_ state: AppState, now: Date = Date()) async -> [Problem] {
+        await Turn.shared.take { await match(state, now: now) }
+    }
+
+    private actor Turn {
+        static let shared = Turn()
+        private var last: Task<[Problem], Never>?
+        func take(_ work: @escaping @Sendable () async -> [Problem]) async -> [Problem] {
+            let before = last
+            let mine = Task { _ = await before?.value; return await work() }
+            last = mine
+            return await mine.value
+        }
+    }
+
+    private static func match(_ state: AppState, now: Date) async -> [Problem] {
         let plan = AlertPlan.make(state, now: now)
         async let quiet: Void = syncQuiet(plan.filter { $0.kind == .quiet })
         let problems = await syncLoud(plan.filter { $0.kind != .quiet }, state)
