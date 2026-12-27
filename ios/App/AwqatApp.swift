@@ -16,7 +16,7 @@ struct AwqatApp: App {
             #endif
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.reload(); Task { await model.sync() } }
+            if phase == .active { Task { await model.opened() } }
             if phase == .background {
                 let request = BGAppRefreshTaskRequest(identifier: Self.refresh)
                 request.earliestBeginDate = Date(timeIntervalSinceNow: 12 * 3600)

@@ -27,6 +27,16 @@ enum AlertPlan {
         return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
     }
 
+    /// Opening the app between Fajr's alert and its backup means awake, even if the phone never passed on the Stop.
+    /// After "Ring again" it doesn't, since that asks for one more ring.
+    static func isUp(_ state: AppState, now: Date, calendar: Calendar = .current) -> Bool {
+        guard state.alertsOn, state.alerts.mode(.fajr) == .loud, state.alerts.fajrBackup,
+              state.fajrStoppedOn != dayKey(now, calendar), !(state.backupMovedTo.map { $0 > now } ?? false),
+              let fajr = Schedule.slots(on: now, state, calendar).first else { return false }
+        let alert = fajr.main.addingTimeInterval(Double(-state.alerts.lead * 60))
+        return now >= alert && now < alert.addingTimeInterval(Double(backupMinutes * 60))
+    }
+
     static func make(_ state: AppState, now: Date, calendar: Calendar = .current) -> [PlannedAlert] {
         guard state.alertsOn else { return [] }
         let lead = state.alerts.lead

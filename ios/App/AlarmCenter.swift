@@ -5,10 +5,6 @@ import CryptoKit
 import SwiftUI
 import UserNotifications
 
-struct AwqatAlarm: AlarmMetadata {
-    var prayer: String
-}
-
 /// Puts the plan on the phone: loud alerts through AlarmKit, quiet ones as notifications.
 enum AlarmCenter {
     struct Problem: Error, Equatable, Sendable { var text: String }
@@ -127,9 +123,15 @@ enum AlarmCenter {
 
     private static func configuration(_ alert: PlannedAlert, _ id: UUID, _ state: AppState) -> AlarmManager.AlarmConfiguration<AwqatAlarm> {
         let again = AlarmButton(text: "Ring again in 5 min", textColor: .white, systemImageName: "arrow.clockwise")
-        let stop = AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill")
+        let title = LocalizedStringResource(stringLiteral: alert.title)
+        let ringing: AlarmPresentation.Alert
+        if #available(iOS 26.1, *) {
+            ringing = .init(title: title, secondaryButton: again, secondaryButtonBehavior: .countdown)
+        } else {
+            ringing = .init(title: title, stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill"), secondaryButton: again, secondaryButtonBehavior: .countdown)
+        }
         let presentation = AlarmPresentation(
-            alert: .init(title: LocalizedStringResource(stringLiteral: alert.title), stopButton: stop, secondaryButton: again, secondaryButtonBehavior: .countdown),
+            alert: ringing,
             countdown: .init(title: LocalizedStringResource(stringLiteral: "\(alert.prayer.name) rings again")))
         let attributes = AlarmAttributes(presentation: presentation, metadata: AwqatAlarm(prayer: alert.prayer.name), tintColor: Color(red: 0.91, green: 0.71, blue: 0.30))
 

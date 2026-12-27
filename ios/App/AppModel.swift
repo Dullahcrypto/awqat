@@ -59,6 +59,20 @@ final class AppModel {
         return problems.isEmpty
     }
 
+    func opened() async {
+        reload()
+        #if DEBUG
+        let testing = Demo.isOn || Demo.ring
+        #else
+        let testing = false
+        #endif
+        if !testing, AlertPlan.isUp(state, now: Date()) {
+            await AlarmCenter.fajrStopped()
+            reload()
+        }
+        await sync()
+    }
+
     func sync() async {
         #if DEBUG
         if Demo.isOn { return }

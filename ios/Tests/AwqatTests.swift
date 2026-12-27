@@ -48,6 +48,18 @@ final class AwqatTests: XCTestCase {
         XCTAssertTrue(keys.contains("fajr"))
     }
 
+    func testOpeningTheAppAfterFajrRingsMeansAwake() {
+        var s = ready()
+        XCTAssertFalse(AlertPlan.isUp(s, now: date(2026, 12, 28, 5, 29), calendar: lagos))
+        XCTAssertTrue(AlertPlan.isUp(s, now: date(2026, 12, 28, 5, 31), calendar: lagos))
+        XCTAssertFalse(AlertPlan.isUp(s, now: date(2026, 12, 28, 5, 35), calendar: lagos))
+        s.backupMovedTo = date(2026, 12, 28, 5, 41)
+        XCTAssertFalse(AlertPlan.isUp(s, now: date(2026, 12, 28, 5, 32), calendar: lagos))
+        s.backupMovedTo = nil
+        s.fajrStoppedOn = "2026-12-28"
+        XCTAssertFalse(AlertPlan.isUp(s, now: date(2026, 12, 28, 5, 32), calendar: lagos))
+    }
+
     func testRingAgainMovesTheBackup() {
         var s = ready()
         s.backupMovedTo = date(2026, 12, 28, 5, 41)
