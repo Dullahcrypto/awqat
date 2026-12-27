@@ -47,6 +47,9 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
+          # The first launch on a fresh simulator is slow enough to fail a test, so it happens before one.
+          xcrun simctl install $PHONE build/Build/Products/Debug-iphonesimulator/Awqat.app
+          xcrun simctl launch $PHONE com.dullahcrypto.awqat -demo first; sleep 20; xcrun simctl terminate $PHONE com.dullahcrypto.awqat
           xcodebuild test-without-building -project Awqat.xcodeproj -scheme Awqat -destination "id=$PHONE" -derivedDataPath build -only-testing:AwqatUITests 2>&1 | tee test.log | grep -E "error:|Test Case.*(passed|failed)|TEST|Executed" || { grep -vE "^\s*t = " test.log | tail -150; exit 1; }
       - name: Photograph every screen
         if: matrix.part == 'photos'
