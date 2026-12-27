@@ -5,25 +5,43 @@ on:
     paths: ['ios/**', '.github/workflows/ios.yml']
 permissions:
   contents: read
+concurrency:
+  group: ios
+  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: macos-26
+  # Two halves that don't need each other, on two Macs at once.
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: tests, mac: macos-26 }
+          - { part: photos, mac: macos-15 }
+    name: ${{ matrix.part }}
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Pick a phone
+      - name: Pick Xcode and a phone
         run: |
-          xcodebuild -version
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if x['name'].startswith('iPhone 17') and 'Max' not in x['name']][-1])")
           echo "PHONE=$ID" >> $GITHUB_ENV
-          xcrun simctl boot $ID
           sudo systemsetup -settimezone Africa/Lagos || true
-      - name: Build and test
+          xcrun simctl boot $ID
+      - name: Build
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild test -project Awqat.xcodeproj -scheme Awqat -destination "id=$PHONE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: .*\.swift|\.swift:[0-9]+:[0-9]+: warning|Test Case.*(passed|failed)|BUILD|TEST" || { grep -E "error|failed" build.log | sort -u | head -60; exit 1; }
+          xcodebuild build-for-testing -project Awqat.xcodeproj -scheme Awqat -destination "id=$PHONE" -derivedDataPath build CODE_SIGN_IDENTITY=- 2>&1 | tee build.log | grep -E "\.swift:[0-9]+:[0-9]+: (error|warning)|error:|BUILD" | sort -u || { tail -40 build.log; exit 1; }
+      - name: Test
+        if: matrix.part == 'tests'
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Awqat.xcodeproj -scheme Awqat -destination "id=$PHONE" -derivedDataPath build 2>&1 | tee test.log | grep -E "error:|Test Case.*(passed|failed)|TEST|Executed" || { tail -40 test.log; exit 1; }
       - name: Photograph every screen
+        if: matrix.part == 'photos'
         working-directory: ios
         run: |
           mkdir -p shots
@@ -37,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots
+          name: ${{ matrix.part }}
           path: |
             ios/shots
-            ios/build.log
+            ios/*.log
