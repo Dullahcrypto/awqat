@@ -4,19 +4,25 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        TimelineView(.everyMinute) { timeline in stack.preferredColorScheme(isDark(timeline.date) ? .dark : .light) }
+        stack.preferredColorScheme(isDark ? .dark : .light)
+            .task {
+                while !Task.isCancelled {
+                    model.clock = Date()
+                    try? await Task.sleep(for: .seconds(60 - Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 60) + 0.05))
+                }
+            }
             #if DEBUG
             .overlay(alignment: .top) { if Demo.ring { AlarmProbe() } }
             #endif
     }
 
     /// Decided in one place, so the phone's clock at the top stays readable on every screen.
-    private func isDark(_ now: Date) -> Bool {
+    private var isDark: Bool {
         switch model.path.last {
         case .snap: true
         case .check, .changed, .alerts: false
-        case .more, .web: Palette.current(model.state, at: model.now(now)).isDark
-        case nil: model.state.setUp && Palette.current(model.state, at: model.now(now)).isDark
+        case .more, .web: Palette.current(model.state, at: model.now).isDark
+        case nil: model.state.setUp && Palette.current(model.state, at: model.now).isDark
         }
     }
 

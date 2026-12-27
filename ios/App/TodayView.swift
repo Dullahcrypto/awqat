@@ -5,11 +5,9 @@ struct TodayView: View {
     @State private var choosingLook = false
 
     var body: some View {
-        TimelineView(.everyMinute) { timeline in
-            page(model.now(timeline.date))
-        }
-        .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $choosingLook) { LookSheet() }
+        page(model.now)
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $choosingLook) { LookSheet() }
     }
 
     private func page(_ now: Date) -> some View {
@@ -165,7 +163,7 @@ struct LookSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let p = Palette.current(model.state, at: model.now(Date()))
+        let p = Palette.current(model.state, at: model.now)
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Choose a look").font(.display(28)).padding(.bottom, 6)

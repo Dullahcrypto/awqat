@@ -18,11 +18,13 @@ final class AppModel {
         #endif
     }
 
-    func now(_ date: Date) -> Date {
+    /// The app's one clock, moved on every minute, so the times and the sky change together.
+    var clock = Date()
+    var now: Date {
         #if DEBUG
-        date.addingTimeInterval(Demo.shift)
+        clock.addingTimeInterval(Demo.shift)
         #else
-        date
+        clock
         #endif
     }
 
@@ -32,6 +34,7 @@ final class AppModel {
         if Demo.isOn { return }
         #endif
         state = Storage.load()
+        clock = Date()
     }
 
     func change(_ edit: (inout AppState) -> Void) {
