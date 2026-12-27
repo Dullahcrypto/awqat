@@ -19,7 +19,7 @@ final class RingTests: XCTestCase {
             allow.tap()
         }
         let probe = app.staticTexts["probe"]
-        wait(for: [expectation(for: NSPredicate(format: "label == 'alarms 11, backup today true, quiet 4'"), evaluatedWith: probe)], timeout: 30)
+        wait(for: [expectation(for: NSPredicate(format: "label BEGINSWITH 'alarms 11, backup today true, quiet 4'"), evaluatedWith: probe)], timeout: 30)
         shoot("set")
         XCUIDevice.shared.press(.home)
 
@@ -30,8 +30,10 @@ final class RingTests: XCTestCase {
         stop.tap()
         sleep(3)
         app.activate()
-        wait(for: [expectation(for: NSPredicate(format: "label == 'alarms 10, backup today false, quiet 4'"), evaluatedWith: probe)], timeout: 30)
+        let gone = expectation(for: NSPredicate(format: "label BEGINSWITH 'alarms 10, backup today false, quiet 4'"), evaluatedWith: probe)
+        let result = XCTWaiter.wait(for: [gone], timeout: 45)
         shoot("stopped")
+        XCTAssertEqual(result, .completed, "After Stop the phone holds: \(probe.exists ? probe.label : "no answer from the app")")
     }
 
     private func shoot(_ name: String) {

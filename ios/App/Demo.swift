@@ -69,7 +69,7 @@ struct AlarmProbe: View {
                     let alarms = (try? AlarmManager.shared.alarms) ?? []
                     let backup = alarms.contains { $0.id == AlarmCenter.id("backup-\(AlertPlan.dayKey(Date()))") }
                     let quiet = await UNUserNotificationCenter.current().pendingNotificationRequests().count
-                    text = "alarms \(alarms.count), backup today \(backup), quiet \(quiet)"
+                    text = "alarms \(alarms.count), backup today \(backup), quiet \(quiet), stopped \(Storage.load().fajrStoppedOn ?? "never")"
                     try? await Task.sleep(for: .seconds(1))
                 }
             }
