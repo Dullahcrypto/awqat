@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - { part: tests, mac: macos-26 }
-          - { part: photos, mac: macos-26 }
+          - { part: photos, mac: macos-15 }
     name: ${{ matrix.part }}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
