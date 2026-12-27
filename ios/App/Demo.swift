@@ -50,9 +50,11 @@ extension Demo {
     static func setUpRing(_ model: AppModel) {
         guard !model.state.setUp else { return }
         let c = Calendar.current.dateComponents([.hour, .minute], from: Date())
-        model.state.setUp = true
-        model.state.board = board
-        model.state.board?.iqama[.fajr] = c.hour! * 60 + c.minute! + model.state.alerts.lead + 3
+        var s = AppState()
+        s.setUp = true
+        s.board = board
+        s.board?.iqama[.fajr] = c.hour! * 60 + c.minute! + 13
+        model.state = s
         Storage.save(model.state)
     }
 }
