@@ -9,6 +9,7 @@ final class RingTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ring", "YES"]
         app.launch()
+        if let wait = ProcessInfo.processInfo.environment["WAIT"].flatMap(UInt32.init) { sleep(wait) }
         app.buttons["Alerts"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Turn on my alerts"].waitForExistence(timeout: 10))
         app.buttons["Turn on my alerts"].tap()
