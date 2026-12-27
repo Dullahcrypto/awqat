@@ -192,33 +192,32 @@ enum AlarmCenter {
     }
 }
 
-/// These are public because the phone looks them up by name when an alarm's button is pressed, and iOS 26.5 can't find them otherwise.
-public struct StopAlarm: LiveActivityIntent {
-    public static let title: LocalizedStringResource = "Stop"
-    public static let isDiscoverable = false
-    @Parameter(title: "Alarm") public var id: String
-    @Parameter(title: "Prayer") public var prayer: String
+struct StopAlarm: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Stop"
+    static let isDiscoverable = false
+    @Parameter(title: "Alarm") var id: String
+    @Parameter(title: "Prayer") var prayer: String
 
-    public init() {}
-    public init(id: String, prayer: String) { self.id = id; self.prayer = prayer }
+    init() {}
+    init(id: String, prayer: String) { self.id = id; self.prayer = prayer }
 
-    public func perform() async throws -> some IntentResult {
+    func perform() async throws -> some IntentResult {
         if let id = UUID(uuidString: id) { try? AlarmManager.shared.stop(id: id) }
         if prayer == Prayer.fajr.rawValue { await AlarmCenter.fajrStopped() }
         return .result()
     }
 }
 
-public struct RingAgain: LiveActivityIntent {
-    public static let title: LocalizedStringResource = "Ring again"
-    public static let isDiscoverable = false
-    @Parameter(title: "Alarm") public var id: String
-    @Parameter(title: "Prayer") public var prayer: String
+struct RingAgain: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Ring again"
+    static let isDiscoverable = false
+    @Parameter(title: "Alarm") var id: String
+    @Parameter(title: "Prayer") var prayer: String
 
-    public init() {}
-    public init(id: String, prayer: String) { self.id = id; self.prayer = prayer }
+    init() {}
+    init(id: String, prayer: String) { self.id = id; self.prayer = prayer }
 
-    public func perform() async throws -> some IntentResult {
+    func perform() async throws -> some IntentResult {
         if prayer == Prayer.fajr.rawValue { await AlarmCenter.fajrRingsAgain() }
         return .result()
     }
