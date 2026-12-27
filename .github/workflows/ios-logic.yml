@@ -1,0 +1,27 @@
+name: iPhone app logic
+on:
+  push:
+    branches: [ios-app]
+    paths: ['ios/Shared/**', 'ios/Tests/**', '.github/workflows/ios-logic.yml']
+permissions:
+  contents: read
+jobs:
+  # The times, alert plan and board reader hold no Apple code, so they are also checked on Linux, which is quicker.
+  logic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          swift --version
+          for f in ios/App/*.swift ios/Shared/*.swift ios/Widgets/*.swift ios/Tests/*.swift; do swiftc -frontend -parse "$f" || BAD=1; done
+          mkdir -p /tmp/p/Sources/Awqat /tmp/p/Tests/AwqatTests
+          for f in Model Places SunTimes Schedule AlertPlan BoardParser; do grep -v 'import CoreGraphics' ios/Shared/$f.swift > /tmp/p/Sources/Awqat/$f.swift; done
+          python3 - <<'P'
+          s = open('ios/Tests/AwqatTests.swift').read()
+          s = s.split('    /// Draws a board')[0] + '}\n'
+          s = s.replace('import AVFoundation\nimport UIKit\n', 'import Foundation\n')
+          open('/tmp/p/Tests/AwqatTests/T.swift', 'w').write(s)
+          open('/tmp/p/Package.swift', 'w').write('// swift-tools-version:6.0\nimport PackageDescription\nlet package = Package(name: "Awqat", targets: [.target(name: "Awqat", swiftSettings: [.swiftLanguageMode(.v5)]), .testTarget(name: "AwqatTests", dependencies: ["Awqat"], swiftSettings: [.swiftLanguageMode(.v5)])])\n')
+          P
+          cd /tmp/p && TZ=Africa/Lagos swift test && [ -z "$BAD" ]
