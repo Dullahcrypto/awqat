@@ -29,7 +29,10 @@ async function open(hash, { at = '2026-12-28T12:20:00+01:00', data = saved, name
   return page;
 }
 async function shot(page, name, tall = true) {
-  await page.waitForTimeout(450);
+  await page.bringToFront();
+  await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 3000))]));
+  const seen = await page.evaluate(() => { const s = document.querySelector('.screen'); return s && getComputedStyle(s).opacity + ' ' + s.textContent.trim().length; });
+  if (!/^1 \d{2,}/.test(seen || '')) bad.push(name + ' not showing: ' + seen);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (wide > 0) bad.push(`${name}: ${wide}px too wide`);
   const small = await page.evaluate(() => [...document.querySelectorAll('button, a, select, label.btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 34 || r.width < 40); }).map((e) => e.textContent.trim().slice(0, 30) || e.getAttribute('aria-label')));
@@ -38,6 +41,7 @@ async function shot(page, name, tall = true) {
   if (cut.length) bad.push(name + ' cut: ' + cut.join(' | '));
   const jpg = await page.screenshot({ type: 'jpeg', quality: 72, fullPage: tall });
   console.log('PHOTO', name, jpg.toString('base64'));
+  if (jpg.length < 9000 * width / 402) bad.push(name + ' looks blank: ' + jpg.length);
 }
 
 const day = (h) => `2026-12-28T${h}:00+01:00`;
@@ -108,7 +112,7 @@ const jobs = [
   }
 ];
 const results = [];
-for (let i = 0; i < jobs.length; i += 6) results.push(...await Promise.allSettled(jobs.slice(i, i + 6).map((j) => j())));
+for (let i = 0; i < jobs.length; i += 4) results.push(...await Promise.allSettled(jobs.slice(i, i + 4).map((j) => j())));
 results.forEach((r, i) => { if (r.status === 'rejected') bad.push('job ' + i + ': ' + r.reason.message.slice(0, 400)); });
 await browser.close();
 console.log(bad.length ? 'PROBLEMS\n' + bad.join('\n') : 'ALL GOOD');

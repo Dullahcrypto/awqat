@@ -12,9 +12,8 @@ export const ps = { pending: null, preview: null, scanning: false, error: '' };
 
 // ---------- SNAP ----------
 export function snap() {
-  const q = isPro() ? `<a class="pill" href="#/pro" style="border-color:var(--accent);color:var(--accent)">Lifetime</a>` : `<a class="pill" href="#/pro" style="flex-shrink:0">${snapsLeft()}/${FREE()} free</a>`;
-  if (!canSnap() && !ps.preview) return `<div class="screen">${backbar('Snap prayer time')}${paywall(true)}</div>`;
-  return `<div class="screen"><div class="back" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:12px"><a class="iconbtn" href="#/" aria-label="Back">${I.back(20)}</a><h1 class="h2" style="margin:0">Snap prayer time</h1></span>${q}</div>
+  if (!canSnap() && !ps.preview) return `<div class="screen">${backbar('Snap the board')}${paywall(true)}</div>`;
+  return `<div class="screen">${backbar('Snap the board')}
   ${ps.cropping && ps.preview ? `
   <p class="pad small muted" style="margin:12px 0 0">Drag the corners so the box covers only the prayer times. A tight box reads much better.</p>
   <div class="cropstage"><div class="cropwrap" id="cropwrap"><img src="${ps.preview}" alt="Your photo" draggable="false">
@@ -34,7 +33,7 @@ export function snap() {
     <label class="btn ghost" style="cursor:pointer">${I.gallery(20)}Choose from gallery<input type="file" accept="image/*" data-act="file" hidden></label>
     <button class="btn ghost" data-act="manual">Type the times instead</button>
   </div>
-  <p class="pad small muted" style="margin-top:16px">${WORKER() ? 'Your photo is sent to Awqat’s AI reader. If that fails, it’s read on your phone.' : 'Photos are read on your phone, so nothing is uploaded.'}</p>
+  <p class="pad small muted" style="margin-top:16px">${WORKER() ? 'Your photo is sent to Awqat’s AI reader. If that fails, it’s read on your phone.' : 'Photos are read on your phone, so nothing is uploaded.'}${isPro() ? '' : ` <a href="#/pro" style="text-decoration:underline">${snapsLeft()} of ${FREE()} free snaps left today.</a>`}</p>
   </div>`;
 }
 
