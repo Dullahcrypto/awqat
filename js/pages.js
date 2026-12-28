@@ -112,7 +112,7 @@ export function alerts() {
   ${loud.length || ls === 'old' ? `<section class="panel"><h2 class="h2">Loud alarms</h2>
     ${isAndroid ? `<p>Each button opens your Clock with the alarm filled in.</p>${day.filter((p) => mode(p.key) === 'loud').map((p) => `<button class="btn" data-act="android" data-k="${p.key}">${I.loud(20)}Set ${esc(p.name)} for ${at(alertAt(p))}</button>`).join('')}`
     : `<p>${loud.length ? `Awqat puts ${loud.length === 1 ? 'this alarm' : 'these alarms'} in your iPhone’s Clock, where ${loud.length === 1 ? 'it rings' : 'they ring'} every day, even on silent.` : 'No prayer is loud now. Tap to take the old alarms out of your Clock.'}</p>
-    ${ls === 'old' && loud.length ? '<p class="flag">Your times changed since the last time you set them.</p>' : ls === 'set' ? `<p class="flag ok">${I.check(18)}Sent to your Clock: ${loud.map((t) => hm(t)).join(' and ')}</p>` : ''}
+    ${ls === 'old' && loud.length ? '<p class="flag">Your times changed since the last time you set them.</p>' : ls === 'set' ? `<p class="flag ok">${I.check(18)}Sent to your Clock: ${list(loud.map(hm))}</p>` : ''}
     <button class="btn" data-act="setloud">${I.loud(20)}${!loud.length ? 'Clear my alarms' : ls === 'set' ? 'Set my alarms again' : 'Set my alarms'}</button>
     <a class="textlink" href="#/setup">${store.get('shortcutReady', false) ? 'See the shortcut steps again' : 'First time? Add the shortcut'}</a>`}</section>` : ''}
 
@@ -150,7 +150,7 @@ export function qibla() {
   const km = Math.round(2 * R * Math.asin(Math.sqrt(Math.sin(dLat / 2) ** 2 + Math.cos(toR(loc.lat)) * Math.cos(toR(21.4225)) * Math.sin(dLng / 2) ** 2)));
   const dirs = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'];
   return `<div class="screen">${backbar('Qibla')}
-  <div style="text-align:center;margin-top:18px;display:flex;flex-direction:column;gap:4px"><span class="ar" style="font-size:26px;color:var(--accent)">القبلة</span><span class="h1">Facing Makkah</span><span class="small muted">${esc(loc.label)} , ${km.toLocaleString()} km to the Kaaba</span></div>
+  <div style="text-align:center;margin-top:18px;display:flex;flex-direction:column;gap:4px"><span class="ar" style="font-size:26px;color:var(--accent)">القبلة</span><span class="h1">Facing Makkah</span><span class="small muted">${esc(loc.label)}, ${km.toLocaleString()} km to the Kaaba</span></div>
   <div class="compass">
     <div class="dial" id="dial">
       <svg viewBox="0 0 300 300" width="300" height="300" aria-hidden="true">

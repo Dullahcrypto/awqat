@@ -33,8 +33,8 @@ export const DUAS = [
   ['On waking', 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ', 'Praise be to Allah who gave us life after taking it, and to Him is the return.', 'Sahih al-Bukhari'],
   ['Morning', 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ', 'We have reached the morning, and all dominion belongs to Allah, and all praise is His.', 'Sahih Muslim'],
   ['Evening', 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ', 'We have reached the evening, and all dominion belongs to Allah, and all praise is His.', 'Sahih Muslim'],
-  ['Protection · 3×', 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ', 'In the name of Allah, with whose name nothing on earth or in heaven can harm, and He is the All-Hearing, All-Knowing.', 'Abu Dawud, at-Tirmidhi'],
-  ['Glorification · 100×', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'Glory be to Allah, and praise be to Him.', 'Sahih Muslim'],
+  ['Protection, 3 times', 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ', 'In the name of Allah, with whose name nothing on earth or in heaven can harm, and He is the All-Hearing, All-Knowing.', 'Abu Dawud, at-Tirmidhi'],
+  ['Glorification, 100 times', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'Glory be to Allah, and praise be to Him.', 'Sahih Muslim'],
   ['Leaving home', 'بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 'In the name of Allah, I rely on Allah, and there is no power or strength except through Allah.', 'Abu Dawud, at-Tirmidhi'],
   ['Good in both worlds', 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 'Our Lord, give us good in this world and good in the Hereafter, and protect us from the Fire.', 'Qur’an 2:201'],
   ['Before sleep', 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا', 'In Your name, O Allah, I die and I live.', 'Sahih al-Bukhari']

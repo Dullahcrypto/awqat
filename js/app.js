@@ -83,6 +83,7 @@ function render(keepScroll) {
   const y = window.scrollY;
   $app.innerHTML = view(route);
   nav(route);
+  $app.classList.toggle('enter', route !== lastRoute);
   if (keepScroll && route === lastRoute) window.scrollTo(0, y); else if (route !== lastRoute) window.scrollTo(0, 0);
   lastRoute = route;
 }

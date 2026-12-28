@@ -43,8 +43,8 @@ const LINKS = [['hadith', 'Hadith'], ['sirah', 'Sirah'], ['duas', 'Duas'], ['tas
 
 export function home() {
   const now = new Date(), sch = schedule(now).filter((p) => p.key !== 'sunrise'), nx = nextPrayer(now), warn = warning();
-  return `<div class="screen today">
-  <header class="today-top"><div><b>${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</b><span>${hijri(now)}, ${esc(setting('location').label.replace(', Nigeria', ''))}</span></div>
+  return `<div class="screen home">
+  <header class="home-top"><div><b>${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</b><span>${hijri(now)}, ${esc(setting('location').label.replace(', Nigeria', ''))}</span></div>
     <button class="iconbtn" data-act="themes" aria-label="Change the look">${I.palette(20)}</button></header>
   ${sky(now)}
   <section class="next" aria-label="Next prayer">

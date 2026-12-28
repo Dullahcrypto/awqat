@@ -36,7 +36,7 @@ export const backbar = (title, href = '#/') => `<div class="back"><a class="icon
 
 export function hijri(d = new Date(), lang = 'en') {
   try {
-    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-islamic-umalqura' : 'en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(d).replace(/ AH$/, '');
+    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-islamic-umalqura' : 'en-GB-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(d).replace(/ AH$/, '');
   } catch { return ''; }
 }
 export function hijriParts(d) {
