@@ -16,7 +16,9 @@ jobs:
       matrix:
         include:
           - { part: tests, mac: macos-26 }
-          - { part: photos, mac: macos-15 }
+          # The MacBook this gets installed from has macOS 27, so it will use Xcode 27.
+          - { part: tests, mac: xcode-27 }
+          - { part: photos, mac: xcode-27 }
           # Simulators from iOS 26.5 can't run any app's alarm buttons (Apple forum thread 835888), so this one stays on 26.2.
           - { part: ring, mac: macos-15 }
     name: ${{ matrix.part }} ${{ matrix.mac }}
@@ -26,8 +28,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Pick Xcode and a phone
         run: |
-          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if x['name'].startswith('iPhone 17') and 'Max' not in x['name']][-1])")
+          X=$(ls -d /Applications/Xcode_${{ matrix.mac == 'xcode-27' && '27' || '26' }}*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS-${{ matrix.mac == 'xcode-27' && '27' || '26' }}' in k for x in d[k] if x['name'].startswith('iPhone 1') and 'Max' not in x['name']][-1])")
           echo "PHONE=$ID" >> $GITHUB_ENV
           sudo systemsetup -settimezone Africa/Lagos || true
           xcrun simctl boot $ID
