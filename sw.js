@@ -17,7 +17,10 @@ self.addEventListener('activate', (e) => {
     await Promise.all(old.map((k) => caches.delete(k)));
     await self.clients.claim();
     // A page still showing the version before this one opens again on the new one.
-    if (old.length) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
+    if (old.length) {
+      // Without its #, since going to the same # wouldn't load anything.
+      for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url.split('#')[0]).catch(() => {});
+    }
   })());
 });
 self.addEventListener('fetch', (e) => {
