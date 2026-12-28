@@ -62,8 +62,10 @@ export function schedule(date = new Date()) {
   return PRAYERS.map((p) => {
     let key = p.key, name = p.name, ar = p.ar;
     let s = snap && snap.times ? snap.times[key] : null;
-    if (key === 'dhuhr' && friday && snap && snap.times && snap.times.jumuah && (snap.times.jumuah.adhan || snap.times.jumuah.iqama)) {
-      s = snap.times.jumuah; name = "Jumu'ah"; ar = 'الجمعة';
+    if (key === 'dhuhr' && friday) {
+      const j = snap && snap.times && snap.times.jumuah;
+      if (j && (j.adhan || j.iqama)) s = j;
+      name = 'Jumu’ah'; ar = 'الجمعة';
     }
     const adhan = (s && at(date, s.adhan)) || c[key];
     const iqama = s ? at(date, s.iqama) : null;
@@ -95,18 +97,18 @@ export function currentKey(now = new Date()) {
 }
 
 export function fmt(d, h24 = setting('clock24')) {
-  if (!d) return '—';
+  if (!d) return '';
   const h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0');
   return h24 ? String(h).padStart(2, '0') + ':' + m : ((h + 11) % 12 + 1) + ':' + m;
 }
 export function ampm(d) { return d ? (d.getHours() < 12 ? 'AM' : 'PM') : ''; }
 export function hhmm(d) { return d ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; }
-export function left(ms, withSec = false) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
-  if (withSec) return h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
-  return h ? h + 'h ' + m + 'm' : m + 'm';
+export function left(ms) {
+  const m = Math.max(0, Math.ceil(ms / 60000));
+  if (m < 60) return m === 1 ? 'in 1 minute' : 'in ' + m + ' minutes';
+  return m % 60 ? 'in ' + Math.floor(m / 60) + ' h ' + m % 60 + ' min' : 'in ' + m / 60 + ' h';
 }
+export const time = (d) => (setting('clock24') ? fmt(d) : fmt(d) + ' ' + ampm(d));
 
 // Auto theme: the look follows the time of day.
 export const AUTO_MAP = { fajr: 'sky', sunrise: 'sky', dhuhr: 'paper', asr: 'clay', maghrib: 'sky', isha: 'ink' };

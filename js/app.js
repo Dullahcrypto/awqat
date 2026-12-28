@@ -1,12 +1,12 @@
 import { store, setting, setSetting } from './store.js';
-import { currentKey, SKY, saveSnap, deleteSnap, useSnap, schedule, effectiveTheme, calc } from './prayer.js';
-import { home, homeState, liveTick } from './home.js';
+import { currentKey, SKY, saveSnap, deleteSnap, useSnap, schedule, effectiveTheme, calc, activeSnap } from './prayer.js';
+import { home, liveTick } from './home.js';
 import * as P from './pages.js';
-import { toast, I, themeSheet } from './ui.js';
+import { toast, I, lookSheet } from './ui.js';
 import { readOnDevice } from './ocr.js';
 import { canSnap, recordSnap, buyLifetime, restore, checkAI, aiOn } from './plan.js';
 import { WORKER, shrink, scanBoard, quran, hadith, COLLECTIONS, news, videos } from './net.js';
-import { scheduleToday, enableNotifications, downloadICS, androidAlarmURL } from './alarms.js';
+import { shortcutURL, markLoudSet, markQuietSet, calendarFile, androidAlarmURL, isIOS } from './alerts.js';
 import { COUNTRIES, placeLabel } from '../data/places.js';
 import { DHIKR } from '../data/content.js';
 
@@ -14,53 +14,38 @@ const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
 const cache = { list: null, surah: {}, page: {}, news: undefined, vids: undefined, q: '' };
 
-const FONTS = {
-  sky: 'family=Young+Serif&family=Outfit:wght@300;400;500;600&family=Noto+Naskh+Arabic:wght@400;500;700',
-  clay: 'family=Gloock&family=Figtree:wght@400;500;600;700&family=Reem+Kufi:wght@500;600',
-  ink: 'family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&family=Aref+Ruqaa:wght@400;700',
-  paper: 'family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Noto+Kufi+Arabic:wght@500'
-};
-const QFONT = '&family=Amiri+Quran&family=Amiri:wght@400;700';
-
+const PHASE = { Fajr: 'fajr', Sunrise: 'day', Dhuhr: 'day', Asr: 'asr', Maghrib: 'maghrib', Isha: 'isha' };
 function applyTheme() {
-  const t = effectiveTheme();
-  const html = document.documentElement;
-  html.dataset.theme = t;
-  const route = location.hash.slice(1) || '/';
-  const sky = route === '/' && homeState.sel ? SKY[homeState.sel] : SKY[currentKey()];
-  html.dataset.sky = sky;
-  document.getElementById('theme-fonts').href = 'https://fonts.googleapis.com/css2?' + FONTS[t] + QFONT + '&display=swap';
-  requestAnimationFrame(() => {
-    const bg = getComputedStyle(document.body).backgroundColor;
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
-  });
+  const html = document.documentElement, t = effectiveTheme(), sky = PHASE[SKY[currentKey()]];
+  if (html.dataset.theme !== t) html.dataset.theme = t;
+  if (html.dataset.sky !== sky) html.dataset.sky = sky;
+  const bg = getComputedStyle(html).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
 }
 
+// The bar shows on Today. Every other page has its own back button.
 function nav(route) {
-  const cur = (r) => (route === r || (r !== '/' && route.startsWith(r)) ? 'aria-current="page"' : '');
-  $nav.innerHTML = `
-    <a href="#/" ${cur('/')}>Today</a>
-    <a href="#/quran" ${route.startsWith('/surah') || route.startsWith('/mushaf') ? 'aria-current="page"' : cur('/quran')}>Qur'an</a>
-    <a class="snapbtn" href="#/snap" aria-label="Snap prayer time">${I.camera(22)}<span class="lbl">Snap</span></a>
-    <a href="#/qibla" ${cur('/qibla')}>Qibla</a>
-    <a href="#/more" ${cur('/more')}>Explore</a>`;
-  $nav.style.display = route === '/snap' || route === '/review' || route === '/welcome' ? 'none' : '';
+  $nav.hidden = route !== '/';
+  if (!$nav.innerHTML) $nav.innerHTML = `<a href="#/quran">Qur’an</a><a href="#/qibla">Qibla</a><a class="snapbtn" href="#/snap">${I.camera(20)}Snap</a><a href="#/alerts">Alerts</a><a href="#/more">More</a>`;
 }
 
 function loadFeeds() {
-  if (!cache.newsReq) { cache.newsReq = true; news().then((v) => { cache.news = v; rerenderIf(['/', '/news']); }).catch(() => { cache.news = null; rerenderIf(['/', '/news']); }); }
-  if (!cache.vidsReq) { cache.vidsReq = true; videos().then((v) => { cache.vids = v; rerenderIf(['/', '/watch']); }).catch(() => { cache.vids = null; rerenderIf(['/', '/watch']); }); }
+  if (!cache.newsReq) { cache.newsReq = true; news().then((v) => { cache.news = v; rerenderIf(['/news']); }).catch(() => { cache.news = null; rerenderIf(['/news']); }); }
+  if (!cache.vidsReq) { cache.vidsReq = true; videos().then((v) => { cache.vids = v; rerenderIf(['/watch']); }).catch(() => { cache.vids = null; rerenderIf(['/watch']); }); }
 }
 function rerenderIf(routes) { const r = location.hash.slice(1) || '/'; if (routes.includes(r)) render(true); }
 
 function view(route) {
   let m;
   if (route === '/welcome') return P.welcome();
-  if (route === '/') { loadFeeds(); return home(cache.news, cache.vids); }
+  if (route === '/') return home();
   if (route === '/snap') return P.snap();
   if (route === '/review') return P.review();
   if (route === '/saved') return P.saved();
-  if (route === '/alarms') return P.alarms();
+  if (route === '/changed') return P.changed();
+  if (route === '/times') { P.ps.pending = { times: (activeSnap() || {}).times || {} }; P.ps.shown = null; return P.review(); }
+  if (route === '/alerts' || route === '/alarms') return P.alerts();
+  if (route === '/setup') return P.setup();
   if (route === '/qibla') return P.qibla();
   if (route === '/quran') {
     if (!cache.list) quran.list().then((l) => { cache.list = l; rerenderIf(['/quran']); }).catch(() => toast('Could not load the surah list. Check your connection.'));
@@ -88,7 +73,7 @@ function view(route) {
   if (route === '/more') return P.more();
   if (route === '/pro') return P.pro();
   if (route === '/settings') return P.settings();
-  return home(cache.news, cache.vids);
+  return home();
 }
 
 let lastRoute = '';
@@ -116,18 +101,11 @@ document.addEventListener('click', async (e) => {
   if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
   const a = el.dataset.act, k = el.dataset.k, v = el.dataset.v;
   switch (a) {
-    case 'sel': homeState.sel = homeState.sel === k ? null : k; render(true); break;
-    case 'open': homeState.open = homeState.open === k ? null : k; render(true); break;
     case 'clock': setSetting('clock24', !setting('clock24')); render(true); break;
     case 'mushaf':
       setSetting('mushaf', v);
       if (v === 'maki') toast('Mushaf Maki page layout is coming soon');
       render(true); break;
-    case 'rem': {
-      const r = setting('reminders'); r[k] = !r[k]; setSetting('reminders', r);
-      if (r[k]) await enableNotifications();
-      scheduleToday(); render(true); break;
-    }
     case 'rotate': P.ps.preview = await rotate(P.ps.preview); P.ps.crop = { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }; render(true); break;
     case 'retake': P.ps.preview = null; P.ps.cropping = false; P.ps.failed = false; render(true); break;
     case 'read': {
@@ -142,7 +120,7 @@ document.addEventListener('click', async (e) => {
           P.ps.scanning = true; P.ps.status = 'Reading with AI…'; render(true);
           try {
             const ai = await scanBoard(img);
-            if (count(ai.times) >= 3) { P.ps.scanning = false; P.ps.pending = { times: ai.times, confidence: ai.confidence, notes: ai.notes, source: 'ai' }; location.hash = '#/review'; break; }
+            if (count(ai.times) >= 3) { P.ps.scanning = false; P.ps.pending = { times: ai.times, confidence: ai.confidence, notes: ai.notes, source: 'ai' }; location.hash = readTo(); break; }
           } catch (e) { P.ps.error = ''; }
         }
         // 2) Backup: read on the phone (works offline).
@@ -150,12 +128,14 @@ document.addEventListener('click', async (e) => {
         const cal = calc(); const prior = {}; Object.keys(cal).forEach((k) => { prior[k] = cal[k].getHours() * 60 + cal[k].getMinutes(); });
         const res = await readOnDevice(img, (msg, f) => { const b = document.querySelector('.badge'); if (b) b.textContent = msg + '… ' + Math.round(f * 100) + '%'; }, prior);
         P.ps.scanning = false;
-        if (res.salah >= 2) { P.ps.pending = { times: res.times, low: res.low || [], source: 'phone', found: res.salah }; location.hash = '#/review'; }
+        if (res.salah >= 2) { P.ps.pending = { times: res.times, low: res.low || [], source: 'phone', found: res.salah }; location.hash = readTo(); }
         else { P.ps.failed = true; P.ps.cropping = true; P.ps.partial = res.times; render(true); }
       } catch (err) { P.ps.scanning = false; P.ps.failed = true; P.ps.cropping = true; P.ps.error = err.message || ''; render(true); }
       break;
     }
-    case 'manual': P.ps.pending = { times: P.ps.partial || {} }; location.hash = '#/review'; break;
+    case 'manual': P.ps.pending = { times: P.ps.partial || (activeSnap() || {}).times || {} }; location.hash = '#/review'; break;
+    case 'fix': P.ps.pending = { times: P.merged(), source: 'photo' }; location.hash = '#/review'; break;
+    case 'update': keep(P.merged()); break;
     case 'ai': {
       if (!P.ps.preview) break;
       try {
@@ -168,30 +148,27 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'savesnap': {
-      const f = document.getElementById('rform');
       const times = {};
-      new FormData(f).forEach((val, name) => { const [p, t] = name.split('.'); times[p] = times[p] || { adhan: '', iqama: '' }; times[p][t] = String(val); });
-      const any = Object.values(times).some((x) => x.adhan || x.iqama);
-      if (!any) { toast('Add at least one time first'); break; }
-      const label = document.getElementById('label').value.trim() || 'Snapped ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      saveSnap({ id: (P.ps.pending && P.ps.pending.id) || 's' + Date.now(), label, date: Date.now(), times });
-      P.ps.pending = null; P.ps.preview = null;
-      scheduleToday(); toast('Saved. Awqat now follows these times.');
-      location.hash = '#/alarms'; break;
+      new FormData(document.getElementById('rform')).forEach((val, name) => { if (val) times[name] = { adhan: '', iqama: String(val) }; });
+      if (!Object.keys(times).length) { toast('Add at least one time first'); break; }
+      keep(times); break;
     }
-    case 'usesnap': useSnap(el.dataset.id || null); scheduleToday(); toast('Updated'); render(true); break;
+    case 'usesnap': useSnap(el.dataset.id || null); toast('Updated'); render(true); break;
     case 'delsnap': if (confirm('Delete these saved times?')) { deleteSnap(el.dataset.id); render(true); } break;
-    case 'lead': setSetting('alarmLead', v); scheduleToday(); render(true); break;
-    case 'alarm': { const o = setting('alarmsOn'); o[k] = !o[k]; setSetting('alarmsOn', o); scheduleToday(); render(true); break; }
-    case 'notif': {
-      const res = await enableNotifications();
-      if (res === 'granted') { scheduleToday(); toast('Notifications on for today’s prayers'); }
-      else if (res === 'unsupported') toast('Add Awqat to your Home Screen first, then try again');
-      else toast('Notifications are blocked in your browser settings');
-      render(true); break;
+    case 'lead': setSetting('lead', Math.min(60, Math.max(0, setting('lead') + +v))); render(true); break;
+    case 'mode': setSetting('modes', { ...setting('modes'), [k]: v }); render(true); break;
+    case 'backup': setSetting('backup', !setting('backup')); render(true); break;
+    case 'extra': setSetting('extras', { ...setting('extras'), [k]: !setting('extras')[k] }); render(true); break;
+    case 'setloud': {
+      if (!isIOS) { toast('Open Awqat on your iPhone to set its alarms'); break; }
+      if (!el.dataset.ready && !store.get('shortcutReady', false)) { location.hash = '#/setup'; break; }
+      store.set('shortcutReady', true); markLoudSet();
+      location.href = shortcutURL();
+      if (el.dataset.ready) setTimeout(() => { location.hash = '#/alerts'; }, 600); else setTimeout(() => render(true), 600);
+      break;
     }
-    case 'ics': e.preventDefault(); downloadICS(); store.set('icsAt', Date.now()); toast('Open the downloaded file to add the alerts'); break;
-    case 'android': { e.preventDefault(); const p = schedule().find((x) => x.key === k); location.href = androidAlarmURL(p); break; }
+    case 'ics': await giveCalendar(); break;
+    case 'android': { const p = schedule().find((x) => x.key === k); markLoudSet(); location.href = androidAlarmURL(p); break; }
     case 'compass': startCompass(); break;
     case 'bookmark': store.set('lastRead', { s: +el.dataset.s, a: +el.dataset.a, name: el.dataset.name }); toast('Saved as last read'); break;
     case 'hcol': P.hs.col = v; P.hs.n = 1; P.hs.data = null; render(true); loadHadith(); break;
@@ -212,12 +189,10 @@ document.addEventListener('click', async (e) => {
     }
     case 'treset': store.set('tasbih', { i: 0, n: 0, total: 0, day: new Date().toDateString() }); render(true); break;
     case 'cal': P.cs.off += +el.dataset.d; render(true); break;
-    case 'theme': {
-      setSetting('theme', v); setSetting('themeAuto', false); homeState.sel = null; render(true);
-      if (document.querySelector('.sheet')) openSheet(); break;
-    }
+    case 'theme':
+      setSetting('themeAuto', v === 'auto'); if (v !== 'auto') setSetting('theme', v);
+      render(true); if (document.querySelector('.sheet')) openSheet(true); break;
     case 'themes': openSheet(); break;
-    case 'autotheme': setSetting('themeAuto', !setting('themeAuto')); homeState.sel = null; render(true); toast(setting('themeAuto') ? 'Auto: Sky at Fajr and Maghrib, Paper at Dhuhr, Clay at Asr, Ink & Brass at Isha' : 'Auto theme off'); break;
     case 'closesheet': closeSheet(); break;
     case 'buy': {
       const em = (document.getElementById('payemail') || {}).value || '';
@@ -231,7 +206,7 @@ document.addEventListener('click', async (e) => {
       try { await restore(ref); toast('Lifetime restored'); render(true); } catch (err) { toast(err.message); }
       break;
     }
-    case 'start': store.set('onboarded', true); location.hash = '#/'; break;
+    case 'start': store.set('onboarded', true); location.hash = v ? '#/snap' : '#/'; break;
     case 'gps': getGPS(); break;
     case 'reset': if (confirm('Clear all Awqat data on this phone? Saved times and settings will be removed.')) { Object.keys(localStorage).filter((x) => x.startsWith('awqat:')).forEach((x) => localStorage.removeItem(x)); location.hash = '#/'; location.reload(); } break;
   }
@@ -276,9 +251,32 @@ document.addEventListener('input', (e) => {
   }
 });
 
-function openSheet() {
+/** A new photo is compared with the times in use. The first one gets a full check. */
+const readTo = () => (activeSnap() ? '#/changed' : '#/review');
+function keep(times) {
+  const first = !activeSnap();
+  saveSnap({ id: 's' + Date.now(), label: 'Board, ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), date: Date.now(), times });
+  P.ps.pending = null; P.ps.preview = null; P.ps.shown = null; P.ps.partial = null;
+  toast('Saved. Awqat now follows these times.');
+  location.hash = first ? '#/alerts' : '#/';
+}
+
+async function giveCalendar() {
+  const file = new File([calendarFile()], 'awqat-reminders.ics', { type: 'text/calendar' });
+  // A Home Screen app on iPhone can't save a download, so it hands the file over instead.
+  if (navigator.standalone && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch { return; }
+  } else {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Open the file to add the reminders');
+  }
+  markQuietSet(); render(true);
+}
+
+function openSheet(still) {
   closeSheet(true);
-  const d = document.createElement('div'); d.id = 'sheetwrap'; d.innerHTML = themeSheet(setting('theme'));
+  const d = document.createElement('div'); d.id = 'sheetwrap'; if (still) d.className = 'still'; d.innerHTML = lookSheet(setting('themeAuto') ? 'auto' : setting('theme'));
   document.body.appendChild(d);
 }
 function closeSheet(instant) {
@@ -326,7 +324,7 @@ document.addEventListener('pointermove', (e) => {
 });
 document.addEventListener('pointerup', () => { drag = null; });
 
-function afterLocation() { scheduleToday(); toast('Prayer times updated for ' + setting('location').label); render(true); }
+function afterLocation() { toast('Prayer times updated for ' + setting('location').label); render(true); }
 
 function getGPS() {
   if (!navigator.geolocation) return toast('Location is not available on this device');
@@ -374,15 +372,14 @@ setInterval(() => {
   const m = new Date().getMinutes();
   if (m !== lastMinute) {
     const themeChanged = document.documentElement.dataset.theme !== effectiveTheme();
-    if (lastMinute !== -1 && ((route === '/' && !homeState.sel) || themeChanged)) render(true);
+    if (lastMinute !== -1 && (route === '/' || themeChanged)) render(true);
     else applyTheme();
     lastMinute = m;
   }
 }, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { scheduleToday(); render(true); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input, select')) render(true); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!store.get('onboarded', false) && !location.hash.slice(1).replace('/', '')) location.hash = '#/welcome';
 render();
-scheduleToday();
 checkAI().then(() => { const r = location.hash.slice(1); if (r === '/snap' || r === '/review') render(true); });

@@ -1,8 +1,9 @@
 // Awqat service worker: app shell offline, network-first for data.
-const V = 'awqat-v14';
+const V = 'awqat-v15';
 const SHELL = [
   './', 'index.html', 'config.js', 'css/app.css', 'manifest.webmanifest',
-  'js/app.js', 'js/home.js', 'js/pages.js', 'js/prayer.js', 'js/store.js', 'js/ui.js', 'js/net.js', 'js/alarms.js', 'js/ocr.js', 'js/hw.js', 'data/hwnet.json', 'js/plan.js',
+  'js/app.js', 'js/home.js', 'js/pages.js', 'js/prayer.js', 'js/store.js', 'js/ui.js', 'js/net.js', 'js/alerts.js', 'js/ocr.js', 'js/hw.js', 'data/hwnet.json', 'js/plan.js',
+  'fonts/YoungSerif-Regular.woff2', 'fonts/Outfit-Regular.woff2', 'fonts/Outfit-Medium.woff2', 'fonts/Outfit-SemiBold.woff2',
   'data/content.js', 'data/places.js', 'vendor/adhan.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-180.png'
 ];
 

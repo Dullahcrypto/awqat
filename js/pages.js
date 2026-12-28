@@ -1,18 +1,18 @@
-import { schedule, fmt, ampm, hhmm, calc, snaps, activeSnap, SALAH, PRAYERS, qiblaBearing } from './prayer.js';
+import { schedule, time, calc, snaps, activeSnap, SALAH, qiblaBearing } from './prayer.js';
 import { store, setting } from './store.js';
-import { esc, I, backbar, hijri, hijriParts, themeCards, featureGrid } from './ui.js';
+import { esc, I, backbar, hijri, hijriParts, looks, FEATURE_ICON } from './ui.js';
 import { SIRAH, DUAS, DHIKR, NAMES } from '../data/content.js';
 import { COUNTRIES } from '../data/places.js';
 import { COLLECTIONS, WORKER } from './net.js';
-import { isIOS, isAndroid } from './alarms.js';
+import { sky } from './home.js';
+import { isIOS, isAndroid, mode, alertAt, asDate, backupOn, BACKUP, loudState, quietState, loudTimes } from './alerts.js';
 import { aiOn, payOn, isPro, left as snapsLeft, FREE, PRICE, naira, canSnap } from './plan.js';
-import { videoRail, libraryGrid } from './home.js';
 
 export const ps = { pending: null, preview: null, scanning: false, error: '' };
 
 // ---------- SNAP ----------
 export function snap() {
-  const q = isPro() ? `<a class="pill" href="#/pro" style="border-color:var(--accent);color:var(--accent)">★ Lifetime</a>` : `<a class="pill" href="#/pro" style="flex-shrink:0">${snapsLeft()}/${FREE()} free</a>`;
+  const q = isPro() ? `<a class="pill" href="#/pro" style="border-color:var(--accent);color:var(--accent)">Lifetime</a>` : `<a class="pill" href="#/pro" style="flex-shrink:0">${snapsLeft()}/${FREE()} free</a>`;
   if (!canSnap() && !ps.preview) return `<div class="screen">${backbar('Snap prayer time')}${paywall(true)}</div>`;
   return `<div class="screen"><div class="back" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:12px"><a class="iconbtn" href="#/" aria-label="Back">${I.back(20)}</a><h1 class="h2" style="margin:0">Snap prayer time</h1></span>${q}</div>
   ${ps.cropping && ps.preview ? `
@@ -21,49 +21,71 @@ export function snap() {
     <div class="cropframe" id="cropframe" data-h="move" style="left:${ps.crop.x * 100}%;top:${ps.crop.y * 100}%;width:${ps.crop.w * 100}%;height:${ps.crop.h * 100}%">
       <i class="hd tl" data-h="tl"></i><i class="hd tr" data-h="tr"></i><i class="hd bl" data-h="bl"></i><i class="hd br" data-h="br"></i>
     </div></div></div>
-  <div class="pad" style="display:flex;gap:10px;margin:4px 0 14px"><button class="btn ghost sm" data-act="rotate" style="flex:1">↻ Rotate</button><button class="btn ghost sm" data-act="retake" style="flex:1">Retake</button></div>`
+  <div class="pad" style="display:flex;gap:10px;margin:4px 0 14px"><button class="btn ghost sm" data-act="rotate" style="flex:1">Rotate</button><button class="btn ghost sm" data-act="retake" style="flex:1">Retake</button></div>`
   : `<div class="viewer">
-    ${ps.preview ? `<img src="${ps.shown || ps.preview}" alt="Your photo of the prayer timetable">` : `<div style="text-align:center;color:#CFE0D7;padding:40px 30px;display:flex;flex-direction:column;align-items:center;gap:14px">${I.camera(44)}<span style="font-size:15px;line-height:1.5">Take a clear photo of any prayer timetable: a board on the wall, a printed sheet, or a screen.</span><span class="small" style="opacity:.75">Tips: stand straight in front, fill the frame, avoid glare.</span></div>`}
+    ${ps.preview ? `<img src="${ps.shown || ps.preview}" alt="Your photo of the prayer timetable">` : `<div style="text-align:center;color:#CFE0D7;padding:40px 30px;display:flex;flex-direction:column;align-items:center;gap:14px">${I.camera(44)}<span style="font-size:15px;line-height:1.5">Take a clear photo of your masjid’s board, straight on and close, with no glare.</span></div>`}
     <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     ${ps.scanning ? `<div class="scanline" aria-hidden="true"></div><div class="badge">${esc(ps.status || 'Reading the times…')}</div>` : ''}
   </div>`}
-  ${ps.failed && !ps.scanning ? `<div class="card" style="margin-bottom:14px"><p style="margin:0 0 4px;font-weight:600">Couldn't read all the times</p><p class="small muted" style="margin:0">${esc(ps.error || 'Awqat found too few times in this photo. Try again closer, straight on, with less glare, or type the times in.')}</p>${aiOn() ? '<button class="btn" data-act="ai" style="margin-top:14px">Read with AI (free)</button>' : ''}</div>` : ''}
+  ${ps.failed && !ps.scanning ? `<div class="card" style="margin-bottom:14px"><p style="margin:0 0 4px;font-weight:600">Couldn’t read all the times</p><p class="small muted" style="margin:0">${esc(ps.error || 'Awqat found too few times in this photo. Try again closer, straight on, with less glare, or type the times in.')}</p>${aiOn() ? '<button class="btn" data-act="ai" style="margin-top:14px">Read with AI (free)</button>' : ''}</div>` : ''}
   <div class="pad" style="display:flex;flex-direction:column;gap:10px">
     ${ps.cropping && ps.preview ? `<button class="btn" data-act="read">Read these times</button>` : ''}
     <label class="btn ${ps.cropping ? 'ghost' : ''}" style="cursor:pointer">${I.camera(20)}${ps.cropping ? 'Take another photo' : 'Take photo'}<input type="file" accept="image/*" capture="environment" data-act="file" hidden></label>
     <label class="btn ghost" style="cursor:pointer">${I.gallery(20)}Choose from gallery<input type="file" accept="image/*" data-act="file" hidden></label>
     <button class="btn ghost" data-act="manual">Type the times instead</button>
   </div>
-  <p class="pad small muted" style="margin-top:16px">Photos are read on your phone, so nothing is uploaded.${aiOn() ? ' If that misses, Awqat can read it with AI.' : ''}</p>
+  <p class="pad small muted" style="margin-top:16px">${WORKER() ? 'Your photo is sent to Awqat’s AI reader. If that fails, it’s read on your phone.' : 'Photos are read on your phone, so nothing is uploaded.'}</p>
   </div>`;
 }
 
-const ROWS = [['fajr', 'Fajr'], ['sunrise', 'Sunrise'], ['dhuhr', 'Dhuhr'], ['asr', 'Asr'], ['maghrib', 'Maghrib'], ['isha', 'Isha'], ['jumuah', "Jumu'ah"]];
-export function review() {
-  const p = ps.pending || { times: {} };
-  const c = calc();
-  const val = (k, f) => (p.times[k] && p.times[k][f]) || '';
-  return `<div class="screen">${backbar('Check the times', '#/snap')}
-  ${p.source === 'phone' ? `<div class="card" style="margin-top:14px;display:flex;flex-direction:column;gap:10px"><span class="small">Read on your phone: found ${p.found} of 5 prayers.${p.low && p.low.length ? ' Times marked <b style="color:#C77A1A">check</b> were hard to read.' : ''} Check every time below.</span>${aiOn() && ps.preview ? '<button class="btn sm ghost" data-act="ai" style="width:100%">Not right? Read with AI (free)</button>' : ''}</div>` : p.source === 'ai' || p.confidence ? `<p class="pad small muted" style="margin:12px 0 0">Read with AI${p.confidence ? ' (' + esc(p.confidence) + ' confidence)' : ''}${p.notes ? ': ' + esc(p.notes) : ''}. Fix anything that looks wrong.</p>` : `<p class="pad small muted" style="margin:12px 0 0">Enter the times from the timetable. Leave a box empty to use the calculated time.</p>`}
-  <div class="field" style="margin-top:16px"><label for="label">Name these times (optional)</label><input id="label" class="input" placeholder="e.g. Work, Home, Ramadan" value="${esc(p.label || '')}"></div>
-  <div class="rhead"><span>PRAYER</span><span>ADHAN</span><span>IQAMA</span></div>
-  <form class="rtable" id="rform">
-    ${ROWS.map(([k, n]) => `<div class="rrow ${p.low && p.low.includes(k) ? 'low' : ''} ${p.source === 'phone' && !val(k, 'adhan') && k !== 'jumuah' && k !== 'sunrise' ? 'miss' : ''}"><span style="font-weight:600">${n}${p.low && p.low.includes(k) ? ' <span class="chk">check</span>' : ''}${c[k] ? `<br><span class="small muted" style="font-weight:400">calc ${fmt(c[k])}</span>` : ''}</span>
-      <input class="timein" type="time" name="${k}.adhan" value="${esc(val(k, 'adhan'))}" aria-label="${n} adhan">
-      <input class="timein" type="time" name="${k}.iqama" value="${esc(val(k, 'iqama'))}" aria-label="${n} iqama" ${k === 'sunrise' ? 'disabled' : ''}></div>`).join('')}
-  </form>
-  <div class="pad" style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
-    <button class="btn" data-act="savesnap">Save as my prayer times</button>
-    <a class="btn ghost" href="#/snap">Retake photo</a>
-  </div></div>`;
+const NAMES5 = [...SALAH.map((p) => [p.key, p.name]), ['jumuah', 'Jumu’ah']];
+const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const hm = (t) => { const [h, m] = t.split(':').map(Number); return time(asDate(h * 60 + m)); };
+
+/** The iqama for each prayer. A board with only one time for each prayer means that one. */
+export function iqamas(times = {}) {
+  const single = !NAMES5.some(([k]) => times[k] && times[k].iqama), out = {};
+  NAMES5.forEach(([k]) => { const t = times[k]; const v = t && (t.iqama || (single && t.adhan)); if (v) out[k] = v; });
+  return out;
 }
+
+export function review() {
+  const p = ps.pending || { times: {} }, iq = iqamas(p.times), c = calc();
+  const missing = SALAH.filter((x) => !iq[x.key]).map((x) => x.name), low = (p.low || []).filter((k) => iq[k]);
+  const intro = missing.length === 5 ? 'Put in the iqama time for each prayer from the board.'
+    : missing.length ? `I couldn’t read ${list(missing)}. Add what’s missing, and check the rest.`
+    : p.source ? 'These are the iqama times from your photo. Tap one to fix it.' : 'Tap a time to change it.';
+  return `<div class="screen">${backbar('Check the times', '#/snap')}
+  <p class="lead">${intro}${low.length ? ` ${list(low.map((k) => NAMES5.find((n) => n[0] === k)[1]))} ${low.length === 1 ? 'was' : 'were'} hard to read.` : ''}</p>
+  <form class="rows" id="rform">${NAMES5.map(([k, n]) => `<label class="row"><span><b>${n}</b><small>${k === 'jumuah' ? (iq[k] ? 'Fridays only' : 'Fridays use the Dhuhr time') : 'Adhan about ' + time(c[k])}</small></span>
+    <span class="timebox ${iq[k] ? '' : 'empty'} ${low.includes(k) ? 'low' : ''}"><input type="time" name="${k}" value="${esc(iq[k] || '')}" aria-label="${n} iqama"><i>Add time</i></span></label>`).join('')}</form>
+  ${p.source === 'phone' && aiOn() && ps.preview ? '<div class="pad"><button class="btn ghost" data-act="ai">Not right? Read it with AI</button></div>' : ''}
+  <div class="foot"><button class="btn" data-act="savesnap">Save these times</button></div></div>`;
+}
+
+/** After a second photo: only what is different, with the old time beside the new one. */
+export function changed() {
+  const was = iqamas((activeSnap() || {}).times), now = iqamas((ps.pending || {}).times);
+  const diff = NAMES5.filter(([k]) => now[k] && now[k] !== was[k]), same = SALAH.filter((p) => !diff.some(([k]) => k === p.key)).map((p) => p.name);
+  const lead = setting('lead'), n = diff.length;
+  return `<div class="screen">${backbar(n ? 'The board changed' : 'Nothing changed', '#/snap')}
+  ${ps.shown ? `<img class="boardpic" src="${ps.shown}" alt="Your photo of the board">` : ''}
+  <p class="lead ink">${!n ? 'Your new photo has the times you already use.' : n === 1 ? 'One iqama time is different in your new photo.' : n + ' iqama times are different in your new photo.'}</p>
+  ${diff.map(([k, name]) => `<div class="diff"><span><b>${name}</b><small>Alert moves to ${time(new Date(asDate(0).getTime() + (+now[k].slice(0, 2) * 60 + +now[k].slice(3) - lead) * 6e4))}</small></span><span>${was[k] ? `<s>${hm(was[k])}</s>` : ''}<b>${hm(now[k])}</b></span></div>`).join('')}
+  ${n && same.length ? `<p class="lead">${list(same)} ${same.length === 1 ? 'stays' : 'stay'} the same.</p>` : ''}
+  <div class="foot">${n ? '<button class="btn" data-act="update">Update my times</button><div class="two"><button class="btn ghost" data-act="fix">Fix a time</button><a class="btn ghost" href="#/">Keep the old</a></div>' : '<a class="btn" href="#/">Done</a>'}</div></div>`;
+}
+export const merged = () => {
+  const was = iqamas((activeSnap() || {}).times), now = iqamas((ps.pending || {}).times);
+  return Object.fromEntries(Object.entries({ ...was, ...now }).map(([k, v]) => [k, { adhan: '', iqama: v }]));
+};
 
 export function saved() {
   const all = snaps(); const a = activeSnap();
-  return `<div class="screen">${backbar('Saved times')}
+  return `<div class="screen">${backbar('Saved boards', '#/more')}
   <p class="pad small muted" style="margin:12px 0 0">Every timetable you snap is kept on this phone. Pick which one Awqat follows.</p>
   <div class="list" style="margin-top:12px">
-    <div class="li"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Calculated times</span><span class="small muted">${esc(setting('location').label)} · ${esc(setting('method').replace(/([A-Z])/g, ' $1').trim())}</span></span>${a ? '<button class="btn sm ghost" data-act="usesnap" data-id="">Use</button>' : '<span class="small" style="font-weight:600;color:var(--accent)">In use</span>'}</div>
+    <div class="li"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Calculated times</span><span class="small muted">${esc(setting('location').label)}, ${esc(setting('method').replace(/([A-Z])/g, ' $1').trim())}</span></span>${a ? '<button class="btn sm ghost" data-act="usesnap" data-id="">Use</button>' : '<span class="small" style="font-weight:600;color:var(--accent)">In use</span>'}</div>
     ${all.map((s) => `<div class="li"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">${esc(s.label)}</span><span class="small muted">Snapped ${new Date(s.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></span>
       <span style="display:flex;gap:6px">${a && a.id === s.id ? '<span class="small" style="font-weight:600;color:var(--accent);align-self:center">In use</span>' : `<button class="btn sm ghost" data-act="usesnap" data-id="${s.id}">Use</button>`}<button class="iconbtn" aria-label="Delete ${esc(s.label)}" data-act="delsnap" data-id="${s.id}">${I.close(16)}</button></span></div>`).join('')}
   </div>
@@ -71,30 +93,52 @@ export function saved() {
   </div>`;
 }
 
-// ---------- ALARMS ----------
-export function alarms() {
-  const on = setting('alarmsOn'), lead = setting('alarmLead');
-  const sch = schedule();
-  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
-  return `<div class="screen">${backbar('Sync to phone')}
-  <div class="sec-h" style="margin-top:20px"><span class="k">Ring at</span></div>
-  <div class="seg" style="margin:0 18px">${[['adhan', 'Adhan'], ['iqama', 'Iqama'], ['10', '10 min before']].map(([v, l]) => `<button data-act="lead" data-v="${v}" aria-pressed="${lead === v}">${l}</button>`).join('')}</div>
-  <div class="sec-h"><span class="k">Prayers</span></div>
-  <div class="list">${sch.filter((p) => p.key !== 'sunrise').map((p) => `<div class="li"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">${esc(p.name)}</span><span class="small muted">${fmt(p.adhan)} ${ampm(p.adhan)}${p.iqama ? ' · iqama ' + fmt(p.iqama) : ''}</span></span>
-    <span style="display:flex;gap:8px;align-items:center">${isAndroid ? `<a class="iconbtn" aria-label="Add ${esc(p.name)} to Clock" data-act="android" data-k="${p.key}" href="#">${I.bell(18)}</a>` : ''}<button class="sw" role="switch" aria-checked="${!!on[p.key]}" aria-label="${esc(p.name)} alarm" data-act="alarm" data-k="${p.key}"></button></span></div>`).join('')}</div>
-  <div class="sec-h"><span class="k">Sync to your phone</span></div>
-  <div class="pad" style="display:flex;flex-direction:column;gap:10px">
-    <button class="btn" data-act="notif">${I.bell(20)}${perm === 'granted' ? 'Notifications are on' : 'Turn on notifications'}</button>
-    <button class="btn ghost" data-act="ics">Add to calendar with alerts (.ics)</button>
+// ---------- ALERTS ----------
+const MODES = [['loud', 'Loud'], ['quiet', 'Quiet'], ['off', 'Off']];
+const EXTRAS = [['kahf', 'Surah Al-Kahf', 'Fridays at 8:00 AM'], ['fasts', 'Sunnah fasts', '8:30 PM the night before'], ['adhkar', 'Morning adhkar', '20 minutes after Fajr']];
+const sw = (on, act, k, label, off = '') => `<button class="sw" role="switch" aria-checked="${on}" aria-label="${label}" data-act="${act}" data-k="${k}" ${off}></button>`;
+
+export function alerts() {
+  const lead = setting('lead'), snap = activeSnap(), day = schedule().filter((p) => p.key !== 'sunrise');
+  const loud = loudTimes(), ls = loudState(), qs = quietState(), fajr = day[0], x = setting('extras');
+  const at = (m) => time(asDate(m));
+  return `<div class="screen">${backbar('Choose the alerts')}
+  <div class="stepper"><button data-act="lead" data-v="-5" aria-label="Fewer minutes" ${lead ? '' : 'disabled'}>${I.minus(20)}</button><span aria-live="polite"><b>${lead ? lead + ' minutes' : 'On time'}</b><small>${lead ? 'before ' : 'at '}${snap ? 'iqama' : 'adhan'}</small></span><button data-act="lead" data-v="5" aria-label="More minutes" ${lead < 60 ? '' : 'disabled'}>${I.plus(20)}</button></div>
+  <div class="rows tight">
+    ${day.map((p) => `<div class="row"><span><b>${esc(p.name)}</b><small>${mode(p.key) === 'off' ? 'No alert' : at(alertAt(p))}</small></span><span class="choice" role="group" aria-label="${esc(p.name)} alert">${MODES.map(([m, n]) => `<button data-act="mode" data-k="${p.key}" data-v="${m}" aria-pressed="${mode(p.key) === m}">${n}</button>`).join('')}</span></div>`).join('')}
+    <div class="row"><span><b>Second Fajr alarm</b><small>${mode('fajr') !== 'loud' ? 'Only when Fajr is loud' : backupOn() ? 'At ' + at((alertAt(fajr) + BACKUP) % 1440) + ', in case you sleep on' : 'Off'}</small></span>${sw(backupOn(), 'backup', '', 'Second Fajr alarm', mode('fajr') === 'loud' ? '' : 'disabled')}</div>
   </div>
-  <div class="card" style="margin-top:18px">
-    <p class="small" style="margin:0 0 8px;font-weight:600">How syncing works</p>
-    <p class="small muted" style="margin:0;line-height:1.55">${isIOS
-      ? 'On iPhone, open Awqat from your Home Screen and allow notifications. For alarms that ring even when Awqat is closed, tap "Add to calendar": each prayer becomes a daily event with an alert. Snap again whenever your times change, then add the calendar again.'
-      : isAndroid
-        ? 'Tap the bell beside a prayer to open your Clock app with that alarm filled in, then save it. Notifications also work while Awqat is open. "Add to calendar" gives daily alerts too.'
-        : 'Notifications fire while Awqat is open. "Add to calendar" creates daily repeating events with alerts in your calendar app.'}</p>
-  </div></div>`;
+
+  ${loud.length || ls === 'old' ? `<section class="panel"><h2 class="h2">Loud alarms</h2>
+    ${isAndroid ? `<p>Each button opens your Clock with the alarm filled in.</p>${day.filter((p) => mode(p.key) === 'loud').map((p) => `<button class="btn" data-act="android" data-k="${p.key}">${I.loud(20)}Set ${esc(p.name)} for ${at(alertAt(p))}</button>`).join('')}`
+    : `<p>${loud.length ? `Awqat puts ${loud.length === 1 ? 'this alarm' : 'these alarms'} in your iPhone’s Clock, where ${loud.length === 1 ? 'it rings' : 'they ring'} every day, even on silent.` : 'No prayer is loud now. Tap to take the old alarms out of your Clock.'}</p>
+    ${ls === 'old' && loud.length ? '<p class="flag">Your times changed since the last time you set them.</p>' : ls === 'set' ? `<p class="flag ok">${I.check(18)}Sent to your Clock: ${loud.map((t) => hm(t)).join(' and ')}</p>` : ''}
+    <button class="btn" data-act="setloud">${I.loud(20)}${!loud.length ? 'Clear my alarms' : ls === 'set' ? 'Set my alarms again' : 'Set my alarms'}</button>
+    <a class="textlink" href="#/setup">${store.get('shortcutReady', false) ? 'See the shortcut steps again' : 'First time? Add the shortcut'}</a>`}</section>` : ''}
+
+  <section class="panel"><h2 class="h2">Quiet reminders</h2>
+    <p>These go in your calendar as events that repeat, each with a normal notification.${snap ? '' : ' Your times are calculated, so they drift a little. Snap your board to keep them right.'}</p>
+    <div class="rows tight">${EXTRAS.map(([k, n, w]) => `<div class="row"><span><b>${n}</b><small>${w}</small></span>${sw(!!x[k], 'extra', k, n)}</div>`).join('')}</div>
+    ${qs === 'old' ? '<p class="flag">Something changed since you last added them. Delete the old Awqat events first, or you’ll get both.</p>' : ''}
+    <button class="btn ghost" data-act="ics" ${qs === 'none' ? 'disabled' : ''}>${I.bell(20)}${qs === 'new' || qs === 'none' ? 'Add to my calendar' : 'Add them again'}</button>
+  </section></div>`;
+}
+
+const STEPS = [
+  'Open <b>Shortcuts</b>, tap <b>+</b>, and name the new shortcut <b>Awqat</b>.',
+  'Add <b>Find Alarms</b> with the filter <b>Label contains Awqat</b>, then add <b>Delete Alarms</b>.',
+  'Add <b>Split Text</b>, and set its text to <b>Shortcut Input</b>.',
+  'Add <b>Repeat with Each</b>. Inside it, add <b>Add Alarm</b>, which some iPhones call <b>Create Alarm</b>.',
+  'In that alarm, set the time to <b>Repeat Item</b>, the name to <b>Awqat</b>, and repeat to every day.',
+  'Come back here and tap the button below. Allow what your iPhone asks.'
+];
+export function setup() {
+  const loud = loudTimes();
+  return `<div class="screen">${backbar('Add the shortcut', '#/alerts')}
+  <p class="lead">A web app can’t ring by itself, so Awqat hands your alarm times to a shortcut that puts them in your Clock. You add it once.</p>
+  <ol class="steps">${STEPS.map((s) => `<li><span>${s}</span></li>`).join('')}</ol>
+  <p class="lead">To stop it asking before it replaces old alarms, turn on <b>Allow Deleting Without Confirmation</b> in Settings, Apps, Shortcuts, Advanced.</p>
+  <div class="foot"><button class="btn" data-act="setloud" data-ready="1">${I.loud(20)}${loud.length ? 'Set my alarms' : 'Test the shortcut'}</button></div></div>`;
 }
 
 // ---------- QIBLA ----------
@@ -106,7 +150,7 @@ export function qibla() {
   const km = Math.round(2 * R * Math.asin(Math.sqrt(Math.sin(dLat / 2) ** 2 + Math.cos(toR(loc.lat)) * Math.cos(toR(21.4225)) * Math.sin(dLng / 2) ** 2)));
   const dirs = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'];
   return `<div class="screen">${backbar('Qibla')}
-  <div style="text-align:center;margin-top:18px;display:flex;flex-direction:column;gap:4px"><span class="ar" style="font-size:26px;color:var(--accent)">القبلة</span><span class="h1">Facing Makkah</span><span class="small muted">${esc(loc.label)} · ${km.toLocaleString()} km to the Kaaba</span></div>
+  <div style="text-align:center;margin-top:18px;display:flex;flex-direction:column;gap:4px"><span class="ar" style="font-size:26px;color:var(--accent)">القبلة</span><span class="h1">Facing Makkah</span><span class="small muted">${esc(loc.label)} , ${km.toLocaleString()} km to the Kaaba</span></div>
   <div class="compass">
     <div class="dial" id="dial">
       <svg viewBox="0 0 300 300" width="300" height="300" aria-hidden="true">
@@ -138,9 +182,9 @@ export function quranList(list, q = '') {
     <a class="btn" href="#/mushaf/${store.get('lastPage', 1)}" style="flex:1">${m === 'madani' ? 'Open the Madani Mushaf' : 'Open the Mushaf'}</a>
   </div>
   ${m === 'maki' ? '<p class="pad small muted" style="margin:10px 0 0">The Makkah print page layout is coming in a later update. Until then the Mushaf opens in the Madani 604-page layout.</p>' : ''}
-  ${last ? `<a class="card" href="#/surah/${last.s}" style="display:flex;justify-content:space-between;margin-top:16px"><span>Continue · ${esc(last.name)}, ayah ${last.a}</span>${I.chev()}</a>` : ''}
+  ${last ? `<a class="card" href="#/surah/${last.s}" style="display:flex;justify-content:space-between;margin-top:16px"><span>Continue: ${esc(last.name)}, ayah ${last.a}</span>${I.chev()}</a>` : ''}
   <div class="field" style="margin-top:18px"><input class="input" type="search" placeholder="Search surah by name or number" data-act="qsearch" value="${esc(q)}" aria-label="Search surah"></div>
-  ${list ? `<div class="list" id="slist">${items.map((s) => `<a class="li" href="#/surah/${s.number}"><span style="display:flex;gap:14px;align-items:center"><span class="num">${s.number}</span><span style="display:flex;flex-direction:column"><span style="font-weight:600">${esc(s.englishName)}</span><span class="small muted">${esc(s.englishNameTranslation)} · ${s.numberOfAyahs} ayahs</span></span></span><span class="ar" style="font-size:20px">${esc(s.name.replace('سُورَةُ ', ''))}</span></a>`).join('')}</div>` : '<div class="spinner"></div>'}
+  ${list ? `<div class="list" id="slist">${items.map((s) => `<a class="li" href="#/surah/${s.number}"><span style="display:flex;gap:14px;align-items:center"><span class="num">${s.number}</span><span style="display:flex;flex-direction:column"><span style="font-weight:600">${esc(s.englishName)}</span><span class="small muted">${esc(s.englishNameTranslation)}, ${s.numberOfAyahs} ayahs</span></span></span><span class="ar" style="font-size:20px">${esc(s.name.replace('سُورَةُ ', ''))}</span></a>`).join('')}</div>` : '<div class="spinner"></div>'}
   </div>`;
 }
 
@@ -148,7 +192,7 @@ export function surah(data, n) {
   if (!data) return `<div class="screen">${backbar('Surah', '#/quran')}<div class="spinner"></div></div>`;
   const [ar, en] = data;
   return `<div class="screen">${backbar(ar.englishName, '#/quran')}
-  <div style="text-align:center;margin:20px 22px 6px;display:flex;flex-direction:column;gap:4px"><span class="ar" style="font-size:34px">${esc(ar.name)}</span><span class="small muted">${esc(ar.englishNameTranslation)} · ${ar.numberOfAyahs} ayahs · ${esc(ar.revelationType)}</span></div>
+  <div style="text-align:center;margin:20px 22px 6px;display:flex;flex-direction:column;gap:4px"><span class="ar" style="font-size:34px">${esc(ar.name)}</span><span class="small muted">${esc(ar.englishNameTranslation)}, ${ar.numberOfAyahs} ayahs, ${esc(ar.revelationType)}</span></div>
   ${n !== 1 && n !== 9 ? '<p class="ar" style="text-align:center;font-size:26px;margin:14px 0 0">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>' : ''}
   <div class="list">${ar.ayahs.map((a, i) => {
     let t = a.text; if (n !== 1 && i === 0) t = t.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
@@ -159,7 +203,7 @@ export function surah(data, n) {
 }
 
 export function mushaf(data, p) {
-  const head = data && data.ayahs.length ? data.ayahs[0].surah.englishName + ' · Juz ' + data.ayahs[0].juz : '';
+  const head = data && data.ayahs.length ? data.ayahs[0].surah.englishName + ', Juz ' + data.ayahs[0].juz : '';
   let lastS = null;
   const body = data ? data.ayahs.map((a) => {
     let out = '';
@@ -172,7 +216,7 @@ export function mushaf(data, p) {
     return out + esc(t) + ` <span style="color:#9A7B2F">﴿${a.numberInSurah.toLocaleString('ar-EG')}﴾</span> `;
   }).join('') : '';
   return `<div class="screen">${backbar('Mushaf Madani', '#/quran')}
-  <p class="pad small muted" style="margin:10px 0 12px">Page ${p} of 604 ${head ? '· ' + esc(head) : ''}</p>
+  <p class="pad small muted" style="margin:10px 0 12px">Page ${p} of 604 ${head ? '(' + esc(head) + ')' : ''}</p>
   ${data ? `<div class="mushaf"><div class="pg">${body}</div><div style="text-align:center;margin-top:10px;font-size:14px;color:#7a6a4a">${p}</div></div>` : '<div class="spinner"></div>'}
   <div class="pad" style="display:flex;gap:10px;margin-top:16px">
     <a class="btn ghost" href="#/mushaf/${Math.min(604, p + 1)}" aria-label="Next page">← Next page</a>
@@ -189,7 +233,7 @@ export function hadithPage() {
   return `<div class="screen">${backbar('Hadith')}
   <div class="chips" style="margin-top:18px">${COLLECTIONS.map((c) => `<button class="chip" style="flex:0 0 auto;padding:0 14px" data-act="hcol" data-v="${c[0]}" aria-pressed="${c[0] === hs.col}">${esc(c[1].replace('Sahih ', '').replace('Forty Hadith of an-', '40 '))}</button>`).join('')}</div>
   <div class="card" style="margin-top:16px;min-height:220px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><span class="k">${esc(col[1])} · ${hs.n}</span>${hs.data && hs.data.grade ? `<span class="small muted">${esc(hs.data.grade)}</span>` : ''}</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><span class="k">${esc(col[1])} ${hs.n}</span>${hs.data && hs.data.grade ? `<span class="small muted">${esc(hs.data.grade)}</span>` : ''}</div>
     ${hs.err ? `<p class="muted">${esc(hs.err)}</p>` : hs.data ? `${hs.data.ar ? `<p class="ar" style="font-size:22px;line-height:1.9;margin:0 0 14px">${esc(hs.data.ar)}</p>` : ''}<p style="margin:0;line-height:1.65">${esc(hs.data.en)}</p>${hs.data.section ? `<p class="small muted" style="margin:12px 0 0">${esc(hs.data.section)}</p>` : ''}` : '<div class="spinner"></div>'}
   </div>
   <div class="pad" style="display:flex;gap:10px;margin-top:16px">
@@ -227,7 +271,7 @@ export function tasbih() {
   return `<div class="screen">${backbar('Tasbih')}
   <div class="chips" style="margin-top:18px">${DHIKR.map((x, i) => `<button class="chip" style="flex:0 0 auto;padding:0 14px" data-act="dhikr" data-i="${i}" aria-pressed="${i === t.i % DHIKR.length}">${x[1]}</button>`).join('')}</div>
   <button class="bead" data-act="count" aria-label="Count"><span class="ar" style="font-size:26px">${d[0]}</span><span class="n" id="tn">${t.n}</span><span class="small" style="opacity:.8">of ${d[2]}</span></button>
-  <p style="text-align:center" class="muted small">Today's total: <span id="tt">${t.total}</span></p>
+  <p style="text-align:center" class="muted small">Today’s total: <span id="tt">${t.total}</span></p>
   <div class="pad" style="margin-top:10px"><button class="btn ghost" data-act="treset">Reset</button></div></div>`;
 }
 
@@ -247,12 +291,12 @@ export function calendar() {
     const isT = dt.toDateString() === today.toDateString();
     cells.push(`<div class="d ${isT ? 'today' : ''} ${fast && !isT ? 'fast' : ''}"><span>${d}</span><small>${h.day}</small></div>`);
   }
-  const hm = (d) => { try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'long', year: 'numeric' }).format(d).replace(/ AH$/, ''); } catch { return ''; } };
-  return `<div class="screen">${backbar('Hijri calendar')}
-  <div style="text-align:center;margin:18px 0 4px"><span class="h2">${base.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span><br><span class="small muted">${hm(new Date(y, m, 1))} – ${hm(new Date(y, m, days))}</span></div>
+  const hmo = (d) => { try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'long', year: 'numeric' }).format(d).replace(/ AH$/, ''); } catch { return ''; } };
+  return `<div class="screen">${backbar('Hijri calendar', '#/more')}
+  <div style="text-align:center;margin:18px 0 4px"><span class="h2">${base.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span><br><span class="small muted">${hmo(new Date(y, m, 1))} to ${hmo(new Date(y, m, days))}</span></div>
   <p style="text-align:center;margin:6px 0 14px" class="small muted">Today: ${hijri()}</p>
   <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => `<div class="wd">${w}</div>`).join('')}${cells.join('')}</div>
-  <p class="pad small muted" style="margin-top:12px">Small numbers are Hijri dates (Umm al-Qura). Outlined days are Sunnah fasts: Mondays, Thursdays and the 13th–15th of each Hijri month. Your local moon sighting may differ by a day.</p>
+  <p class="pad small muted" style="margin-top:12px">Small numbers are Hijri dates (Umm al-Qura). Outlined days are Sunnah fasts: Mondays, Thursdays and the 13th to 15th of each Hijri month. Your local moon sighting may differ by a day.</p>
   <div class="pad" style="display:flex;gap:10px"><button class="btn ghost" data-act="cal" data-d="-1">Previous</button><button class="btn ghost" data-act="cal" data-d="1">Next</button></div></div>`;
 }
 
@@ -260,7 +304,7 @@ export function calendar() {
 export function zakat() {
   const z = store.get('zakat', { cash: '', gold: '', silver: '', business: '', owed: '', debts: '', goldPrice: '' });
   const f = (k, l, hint = '') => `<div class="field"><label for="z-${k}">${l}</label><input id="z-${k}" class="input" inputmode="decimal" data-act="zak" data-k="${k}" value="${esc(z[k])}" placeholder="${hint || '₦0'}"></div>`;
-  return `<div class="screen">${backbar('Zakat')}
+  return `<div class="screen">${backbar('Zakat', '#/more')}
   <p class="pad muted" style="margin:12px 0 18px">Add what you have held for a full lunar year. Amounts in naira.</p>
   ${f('goldPrice', 'Gold price today, per gram', '₦ per gram')}
   ${f('cash', 'Cash and bank savings')}${f('gold', 'Value of gold you own')}${f('silver', 'Value of silver you own')}${f('business', 'Business stock for sale')}${f('owed', 'Money owed to you that you expect back')}${f('debts', 'Debts you must pay now')}
@@ -281,31 +325,28 @@ export function zakatResult(z) {
 
 // ---------- NEWS / WATCH / MORE ----------
 export function newsPage(items) {
-  return `<div class="screen">${backbar('Islamic news')}
-  ${items === null ? '<div class="empty">Connect the Awqat worker in Settings to load news.</div>' : !items ? '<div class="spinner"></div>' : !items.length ? '<div class="empty">No news right now.</div>' : `<div class="list" style="margin-top:8px">${items.map((n) => `<a class="li" href="${esc(n.link)}" target="_blank" rel="noopener" style="flex-direction:column;align-items:flex-start;gap:4px"><span style="font-family:var(--fd);font-size:19px;line-height:1.3">${esc(n.title)}</span><span class="small muted">${esc(n.source)}${n.date ? ' · ' + new Date(n.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}</span></a>`).join('')}</div>`}
+  return `<div class="screen">${backbar('Islamic news', '#/more')}
+  ${items === null ? '<div class="empty">News couldn’t load. Check your connection.</div>' : !items ? '<div class="spinner"></div>' : !items.length ? '<div class="empty">No news right now.</div>' : `<div class="list" style="margin-top:8px">${items.map((n) => `<a class="li" href="${esc(n.link)}" target="_blank" rel="noopener" style="flex-direction:column;align-items:flex-start;gap:4px"><span style="font-family:var(--fd);font-size:19px;line-height:1.3">${esc(n.title)}</span><span class="small muted">${esc(n.source)}${n.date ? ', ' + new Date(n.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}</span></a>`).join('')}</div>`}
   </div>`;
 }
 export function watchPage(v) {
-  return `<div class="screen">${backbar('Watch')}<div style="margin-top:16px">${v && v.length ? `<div class="list">${v.map((x) => `<a class="li" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener" style="gap:14px;justify-content:flex-start"><span class="th" style="flex:0 0 120px;height:68px;border-radius:12px;background:var(--card) center/cover url('https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg')"></span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-weight:500;line-height:1.3">${esc(x.title)}</span><span class="small muted">${esc(x.channel)}</span></span></a>`).join('')}</div>` : videoRail(v)}</div></div>`;
+  return `<div class="screen">${backbar('Videos', '#/more')}<div style="margin-top:16px">${v && v.length ? `<div class="list">${v.map((x) => `<a class="li" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener" style="gap:14px;justify-content:flex-start"><span class="th" style="flex:0 0 120px;height:68px;border-radius:12px;background:var(--card) center/cover url('https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg')"></span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-weight:500;line-height:1.3">${esc(x.title)}</span><span class="small muted">${esc(x.channel)}</span></span></a>`).join('')}</div>` : videoRail(v)}</div></div>`;
 }
 export function more() {
-  return `<div class="screen">
-  <div class="top" style="padding-top:12px"><div style="display:flex;flex-direction:column;gap:2px"><span class="h1">Explore</span><span class="small muted">Everything in Awqat</span></div><a class="iconbtn" href="#/settings" aria-label="Settings">${I.gear(20)}</a></div>
-  ${featureGrid()}
-  </div>`;
+  const rows = [['news', 'Islamic news'], ['watch', 'Videos'], ['calendar', 'Hijri calendar'], ['zakat', 'Zakat'], ['times', 'Masjid times'], ['saved', 'Saved boards'], ['pro', 'Lifetime'], ['settings', 'Settings']];
+  return `<div class="screen">${backbar('More')}
+  <div class="menu">${rows.map(([k, n]) => `<a href="#/${k}">${FEATURE_ICON[k]}<span>${n}</span>${I.chev(16)}</a>`).join('')}</div></div>`;
 }
 
 // ---------- SETTINGS ----------
 const METHODS = [['MuslimWorldLeague', 'Muslim World League'], ['Egyptian', 'Egyptian General Authority'], ['UmmAlQura', 'Umm al-Qura, Makkah'], ['Karachi', 'University of Islamic Sciences, Karachi'], ['NorthAmerica', 'ISNA, North America'], ['Dubai', 'Dubai'], ['Qatar', 'Qatar'], ['Kuwait', 'Kuwait']];
-const THEMES = [['sky', 'Sky', '#F2E7C9', '#24301F'], ['clay', 'Clay', '#B4532F', '#EEE3D0'], ['ink', 'Ink & Brass', '#0F1522', '#D2A65A'], ['paper', 'Paper', '#F4F2EC', '#111111']];
 export function settings() {
-  const loc = setting('location'), th = setting('theme');
-  return `<div class="screen">${backbar('Settings')}
-  <a class="card" href="#/pro" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:700">${isPro() ? '★ Awqat Lifetime' : 'Free plan'}</span><span class="small muted">${isPro() ? 'Unlimited snaps' : snapsLeft() + ' of ' + FREE() + ' snaps left today · Lifetime ' + naira(PRICE())}</span></span>${I.chev()}</a>
-  <div class="sec-h" style="margin-top:20px"><span class="k">Theme</span></div>
-  <div class="list" style="margin-bottom:12px"><div class="li"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Auto theme</span><span class="small muted">Sky at Fajr & Maghrib, Paper at Dhuhr, Clay at Asr, Ink & Brass at Isha</span></span><button class="sw" role="switch" aria-checked="${setting('themeAuto')}" aria-label="Auto theme" data-act="autotheme"></button></div></div>
-  <div class="tgrid" style="margin:0 18px">${themeCards(setting('themeAuto') ? '' : th)}</div>
-  <div class="sec-h"><span class="k">Location</span><span class="small muted">${esc(loc.label)}</span></div>
+  const loc = setting('location'), th = setting('themeAuto') ? 'auto' : setting('theme');
+  return `<div class="screen">${backbar('Settings', '#/more')}
+  <a class="card" href="#/pro" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:700">${isPro() ? 'Awqat Lifetime' : 'Free plan'}</span><span class="small muted">${isPro() ? 'Unlimited snaps' : snapsLeft() + ' of ' + FREE() + ' snaps left today. Lifetime is ' + naira(PRICE())}</span></span>${I.chev()}</a>
+  <div class="sec-h"><span class="k">Look</span></div>
+  <div class="pad">${looks(th)}</div>
+  <div class="sec-h"><span class="k">Location</span></div>
   <div class="field"><label for="country">Country</label><select id="country" class="input" data-act="country">${Object.keys(COUNTRIES).map((c) => `<option ${loc.country === c ? 'selected' : ''}>${c}</option>`).join('')}<option value="__gps" ${loc.kind === 'gps' ? 'selected' : ''}>Somewhere else (use my location)</option></select></div>
   ${loc.kind === 'gps' ? '' : `<div class="field"><label for="state">State</label><select id="state" class="input" data-act="state">${(COUNTRIES[loc.country] || []).map(([s]) => `<option value="${s}" ${loc.state === s ? 'selected' : ''}>${s === 'FCT' ? 'Abuja (FCT)' : s}</option>`).join('')}</select></div>`}
   <div class="pad"><button class="btn ghost" data-act="gps">${I.loc(18)}Use my exact location</button></div>
@@ -319,28 +360,17 @@ export function settings() {
   <div class="sec-h"><span class="k">Install on your phone</span></div>
   <div class="card"><p class="small" style="margin:0;line-height:1.6"><b>iPhone:</b> open in Safari, tap Share, then <i>Add to Home Screen</i>.<br><b>Android:</b> open in Chrome, tap ⋮, then <i>Install app</i> or <i>Add to Home screen</i>.</p></div>
   <div class="pad" style="margin-top:18px"><button class="btn ghost" data-act="reset">Clear all data on this phone</button></div>
-  <p class="pad small muted" style="text-align:center;margin-top:18px">Awqat · made with care</p>
   </div>`;
 }
-export { SALAH, PRAYERS, hhmm };
 
 export function welcome() {
-  const loc = setting('location'), th = setting('theme');
-  return `<div class="welcome">
-  <div style="text-align:center;display:flex;flex-direction:column;gap:6px;margin-bottom:26px" class="rise">
-    <span class="ar" style="font-size:34px;color:var(--accent)">أوقات</span>
-    <span class="h1" style="font-size:44px">Awqat</span>
-    <span class="muted">Snap any prayer timetable. Never miss a salah.</span>
-  </div>
-  <p class="k" style="margin:0 4px 10px">1 · Choose your look</p>
-  <div class="tgrid">${themeCards(setting('themeAuto') ? '' : th)}</div>
-  <button class="btn ${setting('themeAuto') ? '' : 'ghost'}" data-act="autotheme" style="margin-top:12px">${setting('themeAuto') ? '✓ Auto: changes with the prayer times' : 'Or let it change with the prayer times (Auto)'}</button>
-  <p class="small muted" style="margin:10px 4px 0">You can switch any time from the strip at the top of the home screen.</p>
-  <p class="k" style="margin:28px 4px 10px">2 · Where are you?</p>
-  <select class="input" data-act="state" aria-label="Your state">${(COUNTRIES[loc.country] || COUNTRIES.Nigeria).map(([st]) => `<option value="${st}" ${loc.state === st ? 'selected' : ''}>${st === 'FCT' ? 'Abuja (FCT)' : st}, Nigeria</option>`).join('')}</select>
-  <button class="btn ghost" data-act="gps" style="margin-top:10px">${I.loc(18)}Use my location instead</button>
-  <button class="btn" data-act="start" style="margin-top:28px">Start</button>
-  </div>`;
+  const loc = setting('location');
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  return `<div class="screen welcome">${sky()}
+  <h1>Awqat</h1><p class="lead ink">Snap your masjid’s board, and never miss a salah.</p>
+  <div class="field"><label for="wstate">Your state</label><select id="wstate" class="input" data-act="state">${(COUNTRIES[loc.country] || COUNTRIES.Nigeria).map(([st]) => `<option value="${st}" ${loc.state === st ? 'selected' : ''}>${st === 'FCT' ? 'Abuja (FCT)' : st}</option>`).join('')}</select></div>
+  ${isIOS && !standalone ? '<p class="lead">First tap Share in Safari, then Add to Home Screen, and open Awqat from there. Your times are kept separately in each place.</p>' : ''}
+  <div class="foot"><button class="btn" data-act="start" data-v="snap">${I.camera(20)}Snap the board</button><button class="btn ghost" data-act="start">Use calculated times for now</button></div></div>`;
 }
 
 // ---------- LIFETIME ----------
@@ -351,13 +381,13 @@ export function paywall(limitHit = false) {
     <div class="pay-top">
       <span class="ar" style="font-size:28px;opacity:.9">أوقات</span>
       <span class="pay-t">Awqat Lifetime</span>
-      <span class="small" style="opacity:.8">${limitHit ? `You've used today's ${FREE()} free snaps. They reset at midnight.` : 'One payment. Yours forever.'}</span>
+      <span class="small" style="opacity:.8">${limitHit ? `You’ve used today’s ${FREE()} free snaps. They reset at midnight.` : 'One payment. Yours forever.'}</span>
       <span class="pay-price">${naira(PRICE())}<small> once</small></span>
     </div>
     <div class="pay-perks">${perks.map(([i, t, d]) => `<div class="perk"><span class="pi">${i}</span><span style="display:flex;flex-direction:column"><span style="font-weight:600">${t}</span><span class="small muted">${d}</span></span></div>`).join('')}</div>
-    ${pro ? `<div class="card" style="margin:0 0 4px;text-align:center"><b>★ Lifetime is active on this phone.</b><br><span class="small muted">Thank you for supporting Awqat.</span></div>` : payOn() ? `
+    ${pro ? `<div class="card" style="margin:0 0 4px;text-align:center"><b>Lifetime is active on this phone.</b><br><span class="small muted">Thank you for supporting Awqat.</span></div>` : payOn() ? `
       <div class="field" style="margin:0 0 10px"><label for="payemail">Email for your receipt</label><input id="payemail" class="input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>
-      <button class="btn" data-act="buy">Unlock lifetime · ${naira(PRICE())}</button>
+      <button class="btn" data-act="buy">Unlock lifetime for ${naira(PRICE())}</button>
       <p class="small muted" style="text-align:center;margin:10px 0 0">Secure payment by Paystack: card, bank transfer or USSD.</p>
       <details style="margin-top:14px"><summary class="small" style="font-weight:600;cursor:pointer">Already paid? Restore with your reference</summary>
         <div style="display:flex;gap:8px;margin-top:10px"><input id="payref" class="input" placeholder="Paystack reference"><button class="btn sm" data-act="restore">Restore</button></div></details>`

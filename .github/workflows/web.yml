@@ -1,0 +1,26 @@
+name: Web app
+on:
+  push:
+    branches: [web-app]
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        size: ['402x874', '320x568', '768x1024', '1440x900']
+    steps:
+      - uses: actions/checkout@v4
+      - run: TZ=Africa/Lagos node --test tests/alerts.test.mjs
+      - run: |
+          mkdir /tmp/t && cp tests/screens.mjs /tmp/t/ && cd /tmp/t
+          npm init -y >/dev/null && npm i --silent playwright && npx playwright install --with-deps webkit >/dev/null 2>&1
+      - run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1; cd /tmp/t && SIZE=${{ matrix.size }} node screens.mjs

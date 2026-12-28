@@ -1,10 +1,11 @@
 {
-  "name": "Awqat — prayer times",
+  "name": "Awqat prayer times",
   "short_name": "Awqat",
   "description": "Snap prayer times, Qur'an, Qibla, Hadith and more.",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
+  "id": "./",
   "orientation": "portrait",
   "background_color": "#24301F",
   "theme_color": "#F2E7C9",
