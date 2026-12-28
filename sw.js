@@ -1,5 +1,5 @@
 // Awqat service worker: app shell offline, network-first for data.
-const V = 'awqat-v15';
+const V = 'awqat-v16';
 const SHELL = [
   './', 'index.html', 'config.js', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/home.js', 'js/pages.js', 'js/prayer.js', 'js/store.js', 'js/ui.js', 'js/net.js', 'js/alerts.js', 'js/ocr.js', 'js/hw.js', 'data/hwnet.json', 'js/plan.js',
@@ -8,10 +8,17 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // 'reload' skips the browser's own cache, so old and new files never mix.
+  e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter((k) => k !== V && k.startsWith('awqat-'));
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    // A page still showing the version before this one opens again on the new one.
+    if (old.length) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
+  })());
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;

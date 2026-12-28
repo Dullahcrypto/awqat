@@ -24,3 +24,16 @@ jobs:
       - run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1; cd /tmp/t && SIZE=${{ matrix.size }} node screens.mjs
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: 587fbd172a4aea2fbad1628b84aea37f3f0c55aa }
+      - run: |
+          mv old new /tmp/ && ln -s /tmp/old /tmp/site && mkdir /tmp/t && cp /tmp/new/tests/upgrade.mjs /tmp/t/ && cd /tmp/t
+          npm init -y >/dev/null && npm i --silent playwright && npx playwright install --with-deps webkit chromium >/dev/null 2>&1
+          (cd / && python3 -m http.server 8001 --directory /tmp/site >/dev/null 2>&1 &) ; sleep 1
+          node upgrade.mjs
