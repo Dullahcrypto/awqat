@@ -77,7 +77,7 @@ export function fit() {
   const home = document.querySelector('.home'), nav = document.querySelector('.nav');
   if (!home || nav.hidden || innerWidth >= 900) return;
   const rect = (e) => e.getBoundingClientRect(), hero = home.querySelector('.hero'), next = home.querySelector('.next');
-  const blocks = ['.strip', '.note', '.quick'].map((s) => home.querySelector(s));
+  const blocks = ['.strip', '.note', '.quick', '.wides'].map((s) => home.querySelector(s));
   blocks.forEach((e) => { e.style.marginTop = ''; });
   const words = next.offsetTop + next.offsetHeight + 16, room = rect(nav.querySelector('.snapbtn i')).top - 10;
   const seen = blocks.filter((e) => e.offsetHeight), under = (e) => rect(e).bottom - rect(hero).bottom;
@@ -85,9 +85,10 @@ export function fit() {
   const size = Math.round(Math.min(470, Math.max(words, room - under(last))));
   home.style.setProperty('--hero', size + 'px');
   if (rest) {
-    const inner = rest.className === 'note' ? rest.firstElementChild : rest, top = rect(inner).top + scrollY;
+    const inner = rest.className === 'note' ? rest.firstElementChild : rest, top = rect(inner).top - rect(home).top;
     const push = rect(nav).top + 2 - top;
-    if (push > 0) rest.style.marginTop = parseFloat(getComputedStyle(rest).marginTop) + push + 'px';
+    // A big card may peek out. A sliver of one may not.
+    if (push > 0 && (rest.className !== 'wides' || push < 48)) rest.style.marginTop = parseFloat(getComputedStyle(rest).marginTop) + push + 'px';
   }
 }
 
