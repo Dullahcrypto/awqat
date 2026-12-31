@@ -88,7 +88,7 @@ export function fit() {
     const inner = rest.className === 'note' ? rest.firstElementChild : rest, top = rect(inner).top - rect(home).top;
     const push = rect(nav).top + 2 - top;
     // A big card may peek out. A sliver of one may not.
-    if (push > 0 && (rest.className !== 'wides' || push < 48)) rest.style.marginTop = parseFloat(getComputedStyle(rest).marginTop) + push + 'px';
+    if (push > 0 && (rest.className !== 'wides' || push < 48)) rest.style.marginTop = parseFloat(getComputedStyle(inner).marginTop) + push + 'px';
   }
 }
 

@@ -42,6 +42,9 @@ async function shot(page, name, tall = true) {
   if (wide > 0) bad.push(`${name}: ${wide}px too wide`);
   const small = await page.evaluate(() => [...document.querySelectorAll('button, a, select, label.btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 34 || r.width < 40); }).map((e) => e.textContent.trim().slice(0, 30) || e.getAttribute('aria-label')));
   if (small.length) console.log('SMALL', name, small.join(' | '));
+  // Settle the opening movement, and let the photo arrive.
+  await page.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect.getTiming().iterations !== Infinity) a.finish(); }));
+  if (!await page.waitForFunction(() => !document.querySelector('.shots:not(.plain)') || document.querySelector('.shot.on'), null, { timeout: 15000 }).catch(() => null)) bad.push(name + ': no photo');
   // At rest, the bar never runs through an icon, a time or the reminder box.
   const half = await page.evaluate(() => { const s = document.querySelector('.nav:not([hidden]) .snapbtn i'); if (!s || scrollY || innerWidth >= 900) return []; const y = s.getBoundingClientRect().top, bar = document.querySelector('.nav').getBoundingClientRect().top; return [...document.querySelectorAll('.quick a, .strip button, .warn')].filter((e) => { const r = e.getBoundingClientRect(); return r.top < bar && r.bottom > y; }).map((e) => e.textContent.trim().slice(0, 24)); });
   if (half.length) bad.push(name + ' behind the bar: ' + half.join(' | '));
