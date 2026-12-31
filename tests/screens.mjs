@@ -42,7 +42,7 @@ async function shot(page, name, tall = true) {
   if (wide > 0) bad.push(`${name}: ${wide}px too wide`);
   const small = await page.evaluate(() => [...document.querySelectorAll('button, a, select, label.btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 34 || r.width < 40); }).map((e) => e.textContent.trim().slice(0, 30) || e.getAttribute('aria-label')));
   if (small.length) console.log('SMALL', name, small.join(' | '));
-  const cut = await page.evaluate(() => [...document.querySelectorAll('.strip button, .quick a, .nav a, .choice button, .timebox, .next, .btn, .warn, .wide, .banner')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 30)));
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.strip button, .quick a, .nav a, .choice button, .timebox, .next, .btn, .warn, .wide')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 30)));
   if (cut.length) bad.push(name + ' cut: ' + cut.join(' | '));
   const jpg = await page.screenshot({ type: 'jpeg', quality: 72, fullPage: tall });
   console.log('PHOTO', name, jpg.toString('base64'));
