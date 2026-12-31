@@ -1,6 +1,6 @@
 import { store, setting, setSetting } from './store.js';
 import { saveSnap, deleteSnap, useSnap, schedule, effectiveTheme, calc, activeSnap } from './prayer.js';
-import { home, liveTick, refreshHome, phase, pick, step } from './home.js';
+import { home, liveTick, refreshHome, phase, pick, step, fit } from './home.js';
 import { showPhoto, preload } from './photos.js';
 import * as P from './pages.js';
 import { toast, I, lookSheet } from './ui.js';
@@ -89,6 +89,7 @@ function render(keepScroll) {
   $app.classList.toggle('today', route === '/');
   if (route === '/') { showPhoto(phase()); preload(); }
   nav(route);
+  if (route === '/') fit();
   $app.classList.toggle('enter', route !== lastRoute);
   if (keepScroll && route === lastRoute) window.scrollTo(0, y); else if (route !== lastRoute) window.scrollTo(0, 0);
   lastRoute = route;
@@ -393,6 +394,9 @@ async function startCompass() {
   window.addEventListener('deviceorientation', handler);
   setTimeout(() => { const s = document.getElementById('cstatus'); if (s && s.textContent.startsWith('Lay')) s.textContent = 'No compass found on this device. Use the degrees shown.'; }, 2500);
 }
+
+window.addEventListener('resize', fit);
+document.fonts.ready.then(fit);
 
 // ---------- boot ----------
 window.addEventListener('hashchange', () => render());

@@ -23,7 +23,7 @@ async function open(hash, { at = '2026-12-28T12:20:00+01:00', data = saved, name
     return json({ ai: { gemini: true } });
   });
   await page.goto(base + hash);
-  if (edges) await page.addStyleTag({ content: ':root{--safe-t:59px!important;--safe-b:34px!important}' });
+  if (edges) await page.addStyleTag({ content: ':root{--safe-t:59px!important;--safe-b:34px!important}' }).then(() => page.evaluate(() => dispatchEvent(new Event('resize'))));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
   // Real photos have to arrive, or the page counts as broken.
@@ -42,6 +42,9 @@ async function shot(page, name, tall = true) {
   if (wide > 0) bad.push(`${name}: ${wide}px too wide`);
   const small = await page.evaluate(() => [...document.querySelectorAll('button, a, select, label.btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 34 || r.width < 40); }).map((e) => e.textContent.trim().slice(0, 30) || e.getAttribute('aria-label')));
   if (small.length) console.log('SMALL', name, small.join(' | '));
+  // At rest, the bar never runs through an icon, a time or the reminder box.
+  const half = await page.evaluate(() => { const s = document.querySelector('.nav:not([hidden]) .snapbtn i'); if (!s || scrollY || innerWidth >= 900) return []; const y = s.getBoundingClientRect().top, bar = document.querySelector('.nav').getBoundingClientRect().top; return [...document.querySelectorAll('.quick a, .strip button, .warn')].filter((e) => { const r = e.getBoundingClientRect(); return r.top < bar && r.bottom > y; }).map((e) => e.textContent.trim().slice(0, 24)); });
+  if (half.length) bad.push(name + ' behind the bar: ' + half.join(' | '));
   const cut = await page.evaluate(() => [...document.querySelectorAll('.strip button, .quick a, .nav a, .choice button, .timebox, .next, .btn, .warn, .wide')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 30)));
   if (cut.length) bad.push(name + ' cut: ' + cut.join(' | '));
   const jpg = await page.screenshot({ type: 'jpeg', quality: 72, fullPage: tall });
@@ -63,6 +66,7 @@ const jobs = [
   () => open('#/', { name: '37-today-isha-photo', at: day('19:05'), tall: false, data: { ...saved, modes: { isha: 'loud' }, loudSet: ['19:35'] } }),
   // The same page with an iPhone's top and bottom edges taken off
   () => open('#/', { name: '38-edges', at: day('19:05'), tall: false, data: { ...saved, loudSet: ['05:30', '05:35'] }, edges: true }),
+  () => open('#/', { name: '39-edges-tall-box', at: day('18:25'), tall: false, data: { ...saved, loudSet: ['05:30', '05:35'], quietSet: 'x' }, edges: true }),
   () => open('#/alerts', { name: '10-alerts' }),
   () => open('#/setup', { name: '11-setup' }),
   () => open('#/snap', { name: '12-snap' }),
@@ -118,7 +122,7 @@ const jobs = [
     await p.click('[data-act=setloud]'); await p.waitForTimeout(900);
     const set = JSON.parse(await p.evaluate(() => localStorage.getItem('awqat:loudSet')));
     assert.equal(set.length, 6); assert.equal(set[0], '05:35');
-    assert.equal(await p.evaluate(() => location.hash), '#/'); assert.match(await p.textContent('.ask'), /show up in the Clock/); await shot(p, '34-did-it-work', false);
+    assert.equal(await p.evaluate(() => location.hash), '#/'); assert.match(await p.textContent('.ask'), /in your Clock/); await shot(p, '34-did-it-work', false);
     await p.click('[data-act=clockyes]'); assert.equal(await p.locator('.ask').count(), 0);
     // From now on it is one tap.
     await p.evaluate(() => { location.hash = '#/times'; }); await p.waitForTimeout(300); await p.fill('input[name=fajr]', '05:50'); await p.click('[data-alarm]'); await p.waitForTimeout(900);

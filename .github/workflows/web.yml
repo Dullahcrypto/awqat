@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: ['402x874', '320x568', '768x1024', '1440x900']
+        size: ['402x874', '402x700', '375x667', '320x568', '768x1024', '1440x900']
     steps:
       - uses: actions/checkout@v4
       - run: TZ=Africa/Lagos node --test tests/alerts.test.mjs

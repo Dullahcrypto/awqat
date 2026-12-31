@@ -40,7 +40,7 @@ const rings = (p) => (mode(p.key) === 'loud' && loudState() === 'set' ? 'Rings a
 const count = (p, now) => (p.iqama ? 'Iqama ' : 'Adhan ') + (p.main > now ? left(p.main - now) : 'has passed');
 
 function warning() {
-  if (store.get('askClock', false)) return `<div class="warn ask"><b>Did your alarms show up in the Clock app?</b><div class="two"><button class="btn sm" data-act="clockyes">Yes</button><button class="btn ghost sm" data-act="clockno">No</button></div></div>`;
+  if (store.get('askClock', false)) return `<div class="warn ask"><b>Are the alarms in your Clock?</b><button class="btn sm" data-act="clockyes">Yes</button><button class="btn ghost sm" data-act="clockno">No</button></div>`;
   const w = !activeSnap() ? ['#/snap', 'camera', 'Snap your masjid’s board', 'These times are calculated for ' + setting('location').label + '.']
     : loudState() === 'new' ? ['', 'loud', 'Set my alarms', 'Nothing rings on this phone yet.']
     : loudState() === 'old' ? ['', 'loud', 'Set my alarms again', 'Your times changed since last time.']
@@ -72,6 +72,18 @@ export function home() {
   </div></div>`;
 }
 
+/** Sizes the photo so what's under it ends above the bar, and nothing rests half hidden behind it. */
+export function fit() {
+  const home = document.querySelector('.home'), snap = document.querySelector('.nav .snapbtn i');
+  if (!home || !snap || innerWidth >= 900) return;
+  const box = (s) => home.querySelector(s), hero = box('.hero'), end = (e) => e.getBoundingClientRect().bottom;
+  const words = box('.next').offsetTop + box('.next').offsetHeight + 16, room = snap.getBoundingClientRect().top - 10;
+  const under = (e) => end(e) - end(hero), all = room - under(box('.quick'));
+  // On a short screen the icons wait below the bar, and the photo takes the space.
+  const tall = all >= words ? all : room - under(box('.note'));
+  home.style.setProperty('--hero', Math.round(Math.min(470, Math.max(words, tall))) + 'px');
+}
+
 /** Changes the words and times in place, so the photo keeps moving. */
 export function refreshHome(moved) {
   const n = document.querySelector('.home .next'); if (!n) return false;
@@ -82,7 +94,7 @@ export function refreshHome(moved) {
     const s = document.querySelector('.strip'), key = arches(now); if (s.dataset.key !== key) { s.innerHTML = key; s.dataset.key = key; }
     document.querySelector('.note').innerHTML = warning();
   }
-  showPhoto(phase());
+  showPhoto(phase()); fit();
   return true;
 }
 export function pick(key) {
