@@ -72,16 +72,23 @@ export function home() {
   </div></div>`;
 }
 
-/** Sizes the photo so what's under it ends above the bar, and nothing rests half hidden behind it. */
+/** Sizes the photo so the last thing that fits ends just above the bar. What doesn't fit starts below it, never half hidden. */
 export function fit() {
-  const home = document.querySelector('.home'), snap = document.querySelector('.nav .snapbtn i');
-  if (!home || !snap || innerWidth >= 900) return;
-  const box = (s) => home.querySelector(s), hero = box('.hero'), end = (e) => e.getBoundingClientRect().bottom;
-  const words = box('.next').offsetTop + box('.next').offsetHeight + 16, room = snap.getBoundingClientRect().top - 10;
-  const under = (e) => end(e) - end(hero), all = room - under(box('.quick'));
-  // On a short screen the icons wait below the bar, and the photo takes the space.
-  const tall = all >= words ? all : room - under(box('.note'));
-  home.style.setProperty('--hero', Math.round(Math.min(470, Math.max(words, tall))) + 'px');
+  const home = document.querySelector('.home'), nav = document.querySelector('.nav');
+  if (!home || nav.hidden || innerWidth >= 900) return;
+  const rect = (e) => e.getBoundingClientRect(), hero = home.querySelector('.hero'), next = home.querySelector('.next');
+  const blocks = ['.strip', '.note', '.quick'].map((s) => home.querySelector(s));
+  blocks.forEach((e) => { e.style.marginTop = ''; });
+  const words = next.offsetTop + next.offsetHeight + 16, room = rect(nav.querySelector('.snapbtn i')).top - 10;
+  const seen = blocks.filter((e) => e.offsetHeight), under = (e) => rect(e).bottom - rect(hero).bottom;
+  const fits = seen.filter((e) => words + under(e) <= room), last = fits[fits.length - 1] || seen[0], rest = seen[seen.indexOf(last) + 1];
+  const size = Math.round(Math.min(470, Math.max(words, room - under(last))));
+  home.style.setProperty('--hero', size + 'px');
+  if (rest) {
+    const inner = rest.className === 'note' ? rest.firstElementChild : rest, top = rect(inner).top + scrollY;
+    const push = rect(nav).top + 2 - top;
+    if (push > 0) rest.style.marginTop = parseFloat(getComputedStyle(rest).marginTop) + push + 'px';
+  }
 }
 
 /** Changes the words and times in place, so the photo keeps moving. */

@@ -331,6 +331,8 @@ select.input{padding-right:40px;background:var(--card) url("data:image/svg+xml,%
 .hd.br{right:-12px;bottom:-12px}.hd.br::after{right:10px;bottom:10px;border-left:0;border-top:0}
 
 
+/* Short screens, like Safari with its bars showing */
+@media (max-height:760px) and (max-width:899px){.home-body{padding-top:14px}.arch{aspect-ratio:1}.warn{margin-top:14px;padding-top:10px;padding-bottom:10px}.quick{margin-top:18px}.quick .ti{width:52px;height:52px}}
 @media (max-width:374px){
   :root{--edge:16px}.next .big{font-size:66px}.next h1{font-size:22px}.next .till{font-size:15px}.choice button{min-width:44px;padding:0 6px;font-size:14px}.nav{width:calc(100% - 16px);padding:0 4px}.strip{gap:6px;margin:0 10px}.strip b{font-size:15px}.strip small,.quick a{font-size:13px}.quick{gap:0;margin-left:6px;margin-right:6px}.quick .ti{width:52px;height:52px}.nav .snapbtn i{width:54px;height:54px;margin-top:-28px}.timebox{width:116px}.timebox input{font-size:16px}
 }
