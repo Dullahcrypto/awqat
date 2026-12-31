@@ -29,7 +29,7 @@ export function snap() {
     ${ps.preview ? `<img src="${ps.shown || ps.preview}" alt="Your photo of the prayer timetable">` : SAMPLE}
     <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     ${ps.scanning ? `<div class="scanline" aria-hidden="true"></div><div class="badge">${esc(ps.status || 'Reading the times…')}</div>` : ''}
-  </div>${ps.preview ? '' : '<p class="lead ink" style="margin-top:0">Stand straight in front of your masjid’s board and fill the photo with it.</p>'}`}
+  </div>${ps.preview ? '' : '<p class="lead ink" style="margin:0 var(--edge) 18px">Stand straight in front of your masjid’s board and fill the photo with it.</p>'}`}
   ${ps.failed && !ps.scanning ? `<div class="card" style="margin-bottom:14px"><p style="margin:0 0 4px;font-weight:600">Couldn’t read all the times</p><p class="small muted" style="margin:0">${esc(ps.error || 'Awqat found too few times in this photo. Try again closer, straight on, with less glare, or type the times in.')}</p>${aiOn() ? '<button class="btn" data-act="ai" style="margin-top:14px">Read with AI (free)</button>' : ''}</div>` : ''}
   <div class="pad" style="display:flex;flex-direction:column;gap:10px">
     ${ps.cropping && ps.preview ? `<button class="btn" data-act="read">Read these times</button>` : ''}
@@ -143,7 +143,7 @@ const BY_HAND = [
 ];
 export function setup() {
   const link = shortcutLink();
-  return `<div class="screen">${backbar('Two taps, only once', '#/')}
+  return `<div class="screen">${backbar(link ? 'Two taps, only once' : 'Set up the alarm once', '#/')}
   <p class="lead">Only your iPhone’s own Clock can ring on silent. This lets Awqat fill it in for you. After today, saving your times is all you do.</p>
   <ol class="cards">
     <li><b>${link ? 'Add the Awqat shortcut' : 'Make the Awqat shortcut'}</b>${link ? '<p>Tap Add Shortcut when it opens.</p>' : '<p>This copies the words below and opens Shortcuts. Paste them in the box that says Describe a Shortcut.</p>'}
@@ -289,7 +289,7 @@ export function tasbih() {
   const d = DHIKR[t.i % DHIKR.length];
   return `<div class="screen">${backbar('Tasbih')}
   <div class="chips" style="margin-top:18px">${DHIKR.map((x, i) => `<button class="chip" style="flex:0 0 auto;padding:0 14px" data-act="dhikr" data-i="${i}" aria-pressed="${i === t.i % DHIKR.length}">${x[1]}</button>`).join('')}</div>
-  <button class="bead" data-act="count" aria-label="Count"><span class="ar" style="font-size:26px">${d[0]}</span><span class="n" id="tn">${t.n}</span><span class="small" style="opacity:.8">of ${d[2]}</span></button>
+  <button class="bead" data-act="count" aria-label="Count"> <span class="ar" style="font-size:26px;line-height:1.7">${d[0]}</span><span class="n" id="tn">${t.n}</span><span class="small" style="opacity:.8">of ${d[2]}</span></button>
   <p style="text-align:center" class="muted small">Today’s total: <span id="tt">${t.total}</span></p>
   <div class="pad" style="margin-top:10px"><button class="btn ghost" data-act="treset">Reset</button></div></div>`;
 }
@@ -316,7 +316,7 @@ export function calendar() {
   <p style="text-align:center;margin:6px 0 14px" class="small muted">Today: ${hijri()}</p>
   <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => `<div class="wd">${w}</div>`).join('')}${cells.join('')}</div>
   <p class="pad small muted" style="margin-top:12px">Small numbers are Hijri dates (Umm al-Qura). Outlined days are Sunnah fasts: Mondays, Thursdays and the 13th to 15th of each Hijri month. Your local moon sighting may differ by a day.</p>
-  <div class="pad" style="display:flex;gap:10px"><button class="btn ghost" data-act="cal" data-d="-1">Previous</button><button class="btn ghost" data-act="cal" data-d="1">Next</button></div></div>`;
+  <div class="pad" style="display:flex;gap:10px;margin-top:18px"><button class="btn ghost" data-act="cal" data-d="-1">Previous</button><button class="btn ghost" data-act="cal" data-d="1">Next</button></div></div>`;
 }
 
 // ---------- ZAKAT ----------

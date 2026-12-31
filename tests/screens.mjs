@@ -9,7 +9,7 @@ const saved = { onboarded: true, snaps: [{ id: 'a', label: 'Board, 20 Dec 2026',
 const browser = await webkit.launch();
 const bad = [];
 
-async function open(hash, { at = '2026-12-28T12:20:00+01:00', data = saved, name, tall = true, scan } = {}) {
+async function open(hash, { at = '2026-12-28T12:20:00+01:00', data = saved, name, tall = true, scan, edges } = {}) {
   const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], viewport: { width, height }, deviceScaleFactor: 2, locale: 'en-US', timezoneId: 'Africa/Lagos', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => bad.push(name + ': ' + e.message));
@@ -23,6 +23,7 @@ async function open(hash, { at = '2026-12-28T12:20:00+01:00', data = saved, name
     return json({ ai: { gemini: true } });
   });
   await page.goto(base + hash);
+  if (edges) await page.addStyleTag({ content: ':root{--safe-t:59px!important;--safe-b:34px!important}' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
   // Real photos have to arrive, or the page counts as broken.
@@ -59,6 +60,9 @@ const jobs = [
   () => open('#/', { name: '07-today-clay', tall: false, data: { ...saved, theme: 'clay' } }),
   () => open('#/', { name: '08-today-ink', tall: false, data: { ...saved, theme: 'ink' } }),
   () => open('#/', { name: '09-today-paper', tall: false, data: { ...saved, theme: 'paper' } }),
+  () => open('#/', { name: '37-today-isha-photo', at: day('19:05'), tall: false, data: { ...saved, modes: { isha: 'loud' }, loudSet: ['19:35'] } }),
+  // The same page with an iPhone's top and bottom edges taken off
+  () => open('#/', { name: '38-edges', at: day('19:05'), tall: false, data: { ...saved, loudSet: ['05:30', '05:35'] }, edges: true }),
   () => open('#/alerts', { name: '10-alerts' }),
   () => open('#/setup', { name: '11-setup' }),
   () => open('#/snap', { name: '12-snap' }),

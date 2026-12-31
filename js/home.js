@@ -36,13 +36,8 @@ function shown(now = new Date()) {
 export const phase = () => PHASE[shown().key];
 
 const at = (p) => time(asDate(alertAt(p)));
-function note(p) {
-  const kind = p.iqama ? 'Iqama.' : 'Adhan.', m = mode(p.key);
-  if (m === 'off') return kind + ' No alert for this one.';
-  if (m === 'loud') return kind + (loudState() === 'set' ? ' Rings at ' + at(p) + '.' : ' Alarm not set yet.');
-  return kind + (quietState() === 'set' ? ' Quiet reminder at ' + at(p) + '.' : ' Quiet reminder not set yet.');
-}
-const count = (p, now) => (p.main > now ? left(p.main - now) : 'Passed');
+const rings = (p) => (mode(p.key) === 'loud' && loudState() === 'set' ? 'Rings at ' + at(p) : '');
+const count = (p, now) => (p.iqama ? 'Iqama ' : 'Adhan ') + (p.main > now ? left(p.main - now) : 'has passed');
 
 function warning() {
   if (store.get('askClock', false)) return `<div class="warn ask"><b>Did your alarms show up in the Clock app?</b><div class="two"><button class="btn sm" data-act="clockyes">Yes</button><button class="btn ghost sm" data-act="clockno">No</button></div></div>`;
@@ -55,7 +50,7 @@ function warning() {
   return w[0] ? `<a class="warn" href="${w[0]}">${inside}</a>` : `<button class="warn" data-act="setloud">${inside}</button>`;
 }
 
-const next = (p, now) => `<h1>${esc(p.name)}</h1><p class="big">${fmt(p.main)}</p><p class="till"><b data-live="left">${count(p, now)}</b><span>${note(p)}</span></p>`;
+const next = (p, now) => `<h1>${esc(p.name)}</h1><p class="big">${fmt(p.main)}</p><p class="till"><b data-live="left">${count(p, now)}</b>${rings(p) ? `<span>${rings(p)}</span>` : ''}</p>`;
 const arches = (now) => { const on = shown(now).key, nx = nextPrayer(now).key; return day5(now).map((p, i) => { const m = mode(p.key); return `<button data-act="pick" data-k="${p.key}" aria-pressed="${p.key === on}" class="rise" style="--i:${i}"><i class="arch a-${PHASE[p.key]}">${img(PHASE[p.key], 480)}</i><small>${esc(p.name)}</small><b>${fmt(p.main)}</b>${m === 'loud' ? I.loud(18) : m === 'quiet' ? I.bell(16) : I.off(16)}${p.key === nx ? '<em class="vh">next</em>' : ''}</button>`; }).join(''); };
 const LINKS = [['hadith', 'Hadith'], ['sirah', 'Sirah'], ['duas', 'Duas'], ['tasbih', 'Tasbih'], ['names', '99 Names']];
 
