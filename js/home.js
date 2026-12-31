@@ -1,7 +1,8 @@
-// Today: the sky, the next prayer, the day's times and the way to everything else.
+// Today: a real sky for the prayer, the day's five times and the way to everything else.
 import { schedule, nextPrayer, calc, fmt, left, time, activeSnap } from './prayer.js';
-import { setting } from './store.js';
-import { esc, I, hijri, FEATURE_ICON } from './ui.js';
+import { store, setting } from './store.js';
+import { esc, I, hijri, tileIcon } from './ui.js';
+import { img, showPhoto } from './photos.js';
 import { mode, alertAt, asDate, loudState, quietState } from './alerts.js';
 
 const MASJID = 'M4 64V21.8L8 6.4 12 21.8V39.7H30V35.8C30 20.5 42 15.4 50 14.1 58 15.4 70 20.5 70 35.8V39.7H88V21.8L92 6.4 96 21.8V64Z';
@@ -23,44 +24,81 @@ export function sky(now = new Date()) {
   </svg>`;
 }
 
+const PHASE = { fajr: 'fajr', dhuhr: 'day', asr: 'asr', maghrib: 'maghrib', isha: 'isha' };
+let picked = null, back;
+const KEYS = Object.keys(PHASE);
+const day5 = (now) => schedule(now).filter((p) => p.key !== 'sunrise');
+/** The prayer on show: the next one, or the one they tapped. */
+function shown(now = new Date()) {
+  const nx = nextPrayer(now);
+  return !picked || picked === nx.key ? nx : day5(now).find((p) => p.key === picked);
+}
+export const phase = () => PHASE[shown().key];
+
 const at = (p) => time(asDate(alertAt(p)));
 function note(p) {
   const kind = p.iqama ? 'Iqama.' : 'Adhan.', m = mode(p.key);
   if (m === 'off') return kind + ' No alert for this one.';
-  if (m === 'loud') return kind + (loudState() === 'set' ? ' Loud alarm at ' + at(p) + '.' : ' Loud alarm not set yet.');
+  if (m === 'loud') return kind + (loudState() === 'set' ? ' Rings at ' + at(p) + '.' : ' Alarm not set yet.');
   return kind + (quietState() === 'set' ? ' Quiet reminder at ' + at(p) + '.' : ' Quiet reminder not set yet.');
 }
+const count = (p, now) => (p.main > now ? left(p.main - now) : 'Passed');
 
 function warning() {
-  if (!activeSnap()) return ['#/snap', 'Snap your masjid’s board to get its iqama times. These are calculated for ' + setting('location').label + '.'];
-  if (loudState() === 'new') return ['#/alerts', 'Your loud alarm isn’t on this phone yet. Tap to set it.'];
-  if (loudState() === 'old') return ['#/alerts', 'Your times changed since you set your loud alarm. Tap to set it again.'];
-  if (quietState() === 'old') return ['#/alerts', 'Your times changed since you added your quiet reminders. Tap to add them again.'];
-  return null;
+  if (store.get('askClock', false)) return `<div class="warn ask"><b>Did your alarms show up in the Clock app?</b><div class="two"><button class="btn sm" data-act="clockyes">Yes</button><button class="btn ghost sm" data-act="clockno">No</button></div></div>`;
+  const w = !activeSnap() ? ['#/snap', 'camera', 'Snap your masjid’s board', 'These times are calculated for ' + setting('location').label + '.']
+    : loudState() === 'new' ? ['', 'loud', 'Set my alarms', 'Nothing rings on this phone yet.']
+    : loudState() === 'old' ? ['', 'loud', 'Set my alarms again', 'Your times changed since last time.']
+    : quietState() === 'old' ? ['#/alerts', 'bell', 'Update your quiet reminders', 'Your times changed since you added them.'] : null;
+  if (!w) return '';
+  const inside = `<i>${I[w[1]](24)}</i><span><b>${esc(w[2])}</b><small>${esc(w[3])}</small></span>${I.chev(20)}`;
+  return w[0] ? `<a class="warn" href="${w[0]}">${inside}</a>` : `<button class="warn" data-act="setloud">${inside}</button>`;
 }
 
+const next = (p, now) => `<h1>${esc(p.name)}</h1><p class="big">${fmt(p.main)}</p><p class="till"><b data-live="left">${count(p, now)}</b><span>${note(p)}</span></p>`;
+const arches = (now) => { const on = shown(now).key, nx = nextPrayer(now).key; return day5(now).map((p, i) => { const m = mode(p.key); return `<button data-act="pick" data-k="${p.key}" aria-pressed="${p.key === on}" class="rise" style="--i:${i}"><i class="arch a-${PHASE[p.key]}">${img(PHASE[p.key], 480)}</i><small>${esc(p.name)}</small><b>${fmt(p.main)}</b>${m === 'loud' ? I.loud(18) : m === 'quiet' ? I.bell(16) : I.off(16)}${p.key === nx ? '<em class="vh">next</em>' : ''}</button>`; }).join(''); };
 const LINKS = [['hadith', 'Hadith'], ['sirah', 'Sirah'], ['duas', 'Duas'], ['tasbih', 'Tasbih'], ['names', '99 Names']];
 
 export function home() {
-  const now = new Date(), sch = schedule(now).filter((p) => p.key !== 'sunrise'), nx = nextPrayer(now), warn = warning();
+  const now = new Date(), p = shown(now), last = store.get('lastRead', null);
   return `<div class="screen home">
-  <header class="home-top"><div><b>${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</b><span>${hijri(now)}, ${esc(setting('location').label.replace(', Nigeria', ''))}</span></div>
-    <button class="iconbtn" data-act="themes" aria-label="Change the look">${I.palette(20)}</button></header>
-  ${sky(now)}
-  <section class="next" aria-label="Next prayer">
-    <div class="next-row"><h1>${esc(nx.name)}</h1><b data-live="left">${left(nx.main - now)}</b></div>
-    <p class="big">${fmt(nx.main)}</p>
-    <p>${note(nx)}</p>
+  <section class="hero" aria-label="Prayer time">
+    <div class="shots" aria-hidden="true">${sky(now)}</div>
+    <header class="home-top"><div><b>${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</b><span>${hijri(now)}, ${esc(setting('location').label.replace(', Nigeria', ''))}</span></div>
+      <button class="iconbtn" data-act="themes" aria-label="Change the look">${I.palette(20)}</button></header>
+    <div class="next" aria-live="polite">${next(p, now)}</div>
   </section>
-  <a class="strip" href="#/alerts" aria-label="Today’s times. Opens the alerts">
-    ${sch.map((p) => { const m = mode(p.key); return `<span class="${p.key === nx.key ? 'on' : ''}"><small>${esc(p.name)}</small><b>${fmt(p.main)}</b>${m === 'loud' ? I.loud(18) : m === 'quiet' ? I.bell(16) : I.off(16)}</span>`; }).join('')}
-  </a>
-  ${warn ? `<a class="warn" href="${warn[0]}">${esc(warn[1])}</a>` : ''}
-  <nav class="quick" aria-label="Read and remember">${LINKS.map(([k, n]) => `<a href="#/${k}"><i>${FEATURE_ICON[k]}</i>${n}</a>`).join('')}</nav>
-  </div>`;
+  <div class="home-body">
+    <div class="strip" role="group" aria-label="Today’s prayers">${arches(now)}</div>
+    <div class="note">${warning()}</div>
+    <nav class="quick" aria-label="Read and remember">${LINKS.map(([k, n], i) => `<a href="#/${k}" class="rise" style="--i:${i + 3}">${tileIcon(k)}${n}</a>`).join('')}</nav>
+    <div class="wides"><a class="wide" href="${last ? '#/surah/' + last.s : '#/quran'}">${img('quran', 800)}<span><b>Qur’an</b><small>${last ? esc(last.name) + ', ayah ' + last.a : 'Open the Mushaf'}</small></span></a>
+    <a class="wide" href="#/qibla">${img('kaaba', 800)}<span><b>Qibla</b><small>Find the Kaaba from here</small></span></a></div>
+  </div></div>`;
 }
 
+/** Changes the words and times in place, so the photo keeps moving. */
+export function refreshHome(moved) {
+  const n = document.querySelector('.home .next'); if (!n) return false;
+  const now = new Date(), p = shown(now), html = next(p, now);
+  if (n.innerHTML !== html) { n.innerHTML = html; if (moved) { n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap'); } }
+  if (moved) document.querySelectorAll('.strip button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === p.key));
+  else {
+    const s = document.querySelector('.strip'), key = arches(now); if (s.dataset.key !== key) { s.innerHTML = key; s.dataset.key = key; }
+    document.querySelector('.note').innerHTML = warning();
+  }
+  showPhoto(phase());
+  return true;
+}
+export function pick(key) {
+  picked = key; clearTimeout(back);
+  // It goes back to the next prayer by itself.
+  if (key) back = setTimeout(() => { picked = null; document.dispatchEvent(new Event('awqat:pick')); }, 12000);
+  document.dispatchEvent(new Event('awqat:pick'));
+}
+export const step = (d) => pick(KEYS[(KEYS.indexOf(shown().key) + d + 5) % 5]);
+
 export function liveTick() {
-  const nx = nextPrayer();
-  document.querySelectorAll('[data-live="left"]').forEach((e) => { const t = left(nx.ms); if (e.textContent !== t) e.textContent = t; });
+  const now = new Date(), t = count(shown(now), now);
+  document.querySelectorAll('[data-live="left"]').forEach((e) => { if (e.textContent !== t) e.textContent = t; });
 }

@@ -1,16 +1,20 @@
 import { schedule, time, calc, snaps, activeSnap, SALAH, qiblaBearing } from './prayer.js';
 import { store, setting } from './store.js';
-import { esc, I, backbar, hijri, hijriParts, looks, FEATURE_ICON } from './ui.js';
+import { esc, I, backbar, hijri, hijriParts, looks, tileIcon } from './ui.js';
 import { SIRAH, DUAS, DHIKR, NAMES } from '../data/content.js';
 import { COUNTRIES } from '../data/places.js';
 import { COLLECTIONS, WORKER } from './net.js';
-import { sky } from './home.js';
+import { img, PHOTOS, creditURL } from './photos.js';
 import { isIOS, isAndroid, mode, alertAt, asDate, backupOn, BACKUP, loudState, quietState, loudTimes } from './alerts.js';
 import { aiOn, payOn, isPro, left as snapsLeft, FREE, PRICE, naira, canSnap } from './plan.js';
+
+/** A photo across the top of a page, with the way back on it. */
+const banner = (title, photo, href = '#/', sub = '') => `<header class="banner b-${photo}">${img(photo, 1200)}<a class="iconbtn" href="${href}" aria-label="Back">${I.back(20)}</a><div><h1>${esc(title)}</h1>${sub ? `<p>${sub}</p>` : ''}</div></header>`;
 
 export const ps = { pending: null, preview: null, scanning: false, error: '' };
 
 // ---------- SNAP ----------
+const SAMPLE = `<div class="board" aria-hidden="true"><b>Iqama</b>${[['Fajr', '5:40'], ['Dhuhr', '1:15'], ['Asr', '4:00'], ['Maghrib', '6:30'], ['Isha', '7:45']].map(([n, t], i) => `<span style="--i:${i}">${n}<i>${t}</i></span>`).join('')}<div class="scanline"></div></div>`;
 export function snap() {
   if (!canSnap() && !ps.preview) return `<div class="screen">${backbar('Snap the board')}${paywall(true)}</div>`;
   return `<div class="screen">${backbar('Snap the board')}
@@ -21,11 +25,11 @@ export function snap() {
       <i class="hd tl" data-h="tl"></i><i class="hd tr" data-h="tr"></i><i class="hd bl" data-h="bl"></i><i class="hd br" data-h="br"></i>
     </div></div></div>
   <div class="pad" style="display:flex;gap:10px;margin:4px 0 14px"><button class="btn ghost sm" data-act="rotate" style="flex:1">Rotate</button><button class="btn ghost sm" data-act="retake" style="flex:1">Retake</button></div>`
-  : `<div class="viewer">
-    ${ps.preview ? `<img src="${ps.shown || ps.preview}" alt="Your photo of the prayer timetable">` : `<div style="text-align:center;color:#CFE0D7;padding:40px 30px;display:flex;flex-direction:column;align-items:center;gap:14px">${I.camera(44)}<span style="font-size:15px;line-height:1.5">Take a clear photo of your masjid’s board, straight on and close, with no glare.</span></div>`}
+  : `<div class="viewer ${ps.preview ? '' : 'sample'}">
+    ${ps.preview ? `<img src="${ps.shown || ps.preview}" alt="Your photo of the prayer timetable">` : SAMPLE}
     <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     ${ps.scanning ? `<div class="scanline" aria-hidden="true"></div><div class="badge">${esc(ps.status || 'Reading the times…')}</div>` : ''}
-  </div>`}
+  </div>${ps.preview ? '' : '<p class="lead ink" style="margin-top:0">Stand straight in front of your masjid’s board and fill the photo with it.</p>'}`}
   ${ps.failed && !ps.scanning ? `<div class="card" style="margin-bottom:14px"><p style="margin:0 0 4px;font-weight:600">Couldn’t read all the times</p><p class="small muted" style="margin:0">${esc(ps.error || 'Awqat found too few times in this photo. Try again closer, straight on, with less glare, or type the times in.')}</p>${aiOn() ? '<button class="btn" data-act="ai" style="margin-top:14px">Read with AI (free)</button>' : ''}</div>` : ''}
   <div class="pad" style="display:flex;flex-direction:column;gap:10px">
     ${ps.cropping && ps.preview ? `<button class="btn" data-act="read">Read these times</button>` : ''}
@@ -59,8 +63,13 @@ export function review() {
   <form class="rows" id="rform">${NAMES5.map(([k, n]) => `<label class="row"><span><b>${n}</b><small>${k === 'jumuah' ? (iq[k] ? 'Fridays only' : 'Fridays use the Dhuhr time') : 'Adhan about ' + time(c[k])}</small></span>
     <span class="timebox ${iq[k] ? '' : 'empty'} ${low.includes(k) ? 'low' : ''}"><input type="time" name="${k}" value="${esc(iq[k] || '')}" aria-label="${n} iqama"><i>Add time</i></span></label>`).join('')}</form>
   ${p.source === 'phone' && aiOn() && ps.preview ? '<div class="pad"><button class="btn ghost" data-act="ai">Not right? Read it with AI</button></div>' : ''}
-  <div class="foot"><button class="btn" data-act="savesnap">Save these times</button></div></div>`;
+  ${isIOS ? `<section class="ring"><h2 class="h2">Which ones ring out loud?</h2>
+    <div class="seg" role="group" aria-label="Loud alarms">${RING.map(([v, n]) => `<button data-act="ring" data-v="${v}" aria-pressed="${ringing() === v}">${n}</button>`).join('')}</div>
+    <p class="muted">${setting('lead') ? setting('lead') + ' minutes before' : 'At'} each iqama, every day, even on silent.${setting('backup') ? ' Fajr rings again 5 minutes later.' : ''}</p></section>
+  <div class="foot"><button class="btn" data-act="savesnap" data-alarm="1">${I.loud(20)}Save and set my alarms</button><button class="btn ghost" data-act="savesnap">Save without alarms</button></div>` : '<div class="foot"><button class="btn" data-act="savesnap">Save these times</button></div>'}</div>`;
 }
+const RING = [['fajr', 'Fajr only'], ['all', 'All five']];
+const ringing = () => { const on = SALAH.filter((p) => mode(p.key) === 'loud').map((p) => p.key).join(); return on === 'fajr' ? 'fajr' : on.split(',').length === 5 ? 'all' : ''; };
 
 /** After a second photo: only what is different, with the old time beside the new one. */
 export function changed() {
@@ -72,7 +81,7 @@ export function changed() {
   <p class="lead ink">${!n ? 'Your new photo has the times you already use.' : n === 1 ? 'One iqama time is different in your new photo.' : n + ' iqama times are different in your new photo.'}</p>
   ${diff.map(([k, name]) => `<div class="diff"><span><b>${name}</b><small>Alert moves to ${time(new Date(asDate(0).getTime() + (+now[k].slice(0, 2) * 60 + +now[k].slice(3) - lead) * 6e4))}</small></span><span>${was[k] ? `<s>${hm(was[k])}</s>` : ''}<b>${hm(now[k])}</b></span></div>`).join('')}
   ${n && same.length ? `<p class="lead">${list(same)} ${same.length === 1 ? 'stays' : 'stay'} the same.</p>` : ''}
-  <div class="foot">${n ? '<button class="btn" data-act="update">Update my times</button><div class="two"><button class="btn ghost" data-act="fix">Fix a time</button><a class="btn ghost" href="#/">Keep the old</a></div>' : '<a class="btn" href="#/">Done</a>'}</div></div>`;
+  <div class="foot">${n ? `<button class="btn" data-act="update">${isIOS && loudTimes().length ? I.loud(20) + 'Update my times and alarms' : 'Update my times'}</button><div class="two"><button class="btn ghost" data-act="fix">Fix a time</button><a class="btn ghost" href="#/">Keep the old</a></div>` : '<a class="btn" href="#/">Done</a>'}</div></div>`;
 }
 export const merged = () => {
   const was = iqamas((activeSnap() || {}).times), now = iqamas((ps.pending || {}).times);
@@ -113,7 +122,7 @@ export function alerts() {
     : `<p>${loud.length ? `Awqat puts ${loud.length === 1 ? 'this alarm' : 'these alarms'} in your iPhone’s Clock, where ${loud.length === 1 ? 'it rings' : 'they ring'} every day, even on silent.` : 'No prayer is loud now. Tap to take the old alarms out of your Clock.'}</p>
     ${ls === 'old' && loud.length ? '<p class="flag">Your times changed since the last time you set them.</p>' : ls === 'set' ? `<p class="flag ok">${I.check(18)}Sent to your Clock: ${list(loud.map(hm))}</p>` : ''}
     <button class="btn" data-act="setloud">${I.loud(20)}${!loud.length ? 'Clear my alarms' : ls === 'set' ? 'Set my alarms again' : 'Set my alarms'}</button>
-    <a class="textlink" href="#/setup">${store.get('shortcutReady', false) ? 'See the shortcut steps again' : 'First time? Add the shortcut'}</a>`}</section>` : ''}
+    ${store.get('shortcutReady', false) ? '<a class="textlink" href="#/setup">Alarms not showing up?</a>' : ''}`}</section>` : ''}
 
   <section class="panel"><h2 class="h2">Quiet reminders</h2>
     <p>These go in your calendar as events that repeat, each with a normal notification.${snap ? '' : ' Your times are calculated, so they drift a little. Snap your board to keep them right.'}</p>
@@ -123,21 +132,33 @@ export function alerts() {
   </section></div>`;
 }
 
-const STEPS = [
-  'Open <b>Shortcuts</b>, tap <b>+</b>, and name the new shortcut <b>Awqat</b>.',
-  'Add <b>Find Alarms</b> with the filter <b>Label contains Awqat</b>, then add <b>Delete Alarms</b>.',
-  'Add <b>Split Text</b>, and set its text to <b>Shortcut Input</b>.',
-  'Add <b>Repeat with Each</b>. Inside it, add <b>Add Alarm</b>, which some iPhones call <b>Create Alarm</b>.',
-  'In that alarm, set the time to <b>Repeat Item</b>, the name to <b>Awqat</b>, and repeat to every day.',
-  'Come back here and tap the button below. Allow what your iPhone asks.'
+// What someone pastes into Shortcuts, which builds the shortcut from it (iOS 27 on iPhone 15 Pro and later).
+export const RECIPE = 'Name this shortcut Awqat. It gets text as input, with one time on each line, like 05:30. First find all alarms whose label contains Awqat and delete them. Then split the input text by new lines. For each line, add an alarm at that time, with the label Awqat, repeating every day.';
+export const shortcutLink = () => (window.AWQAT_CONFIG || {}).SHORTCUT_LINK || '';
+const BY_HAND = [
+  'In Shortcuts, tap <b>+</b> and name it <b>Awqat</b>.',
+  'Add <b>Find Alarms</b> where <b>Label contains Awqat</b>, then <b>Delete Alarms</b>.',
+  'Add <b>Split Text</b> with <b>Shortcut Input</b>, by new lines.',
+  'Add <b>Repeat with Each</b>, and inside it <b>Add Alarm</b>. Time: <b>Repeat Item</b>. Name: <b>Awqat</b>. Repeat: every day.'
 ];
 export function setup() {
-  const loud = loudTimes();
-  return `<div class="screen">${backbar('Add the shortcut', '#/alerts')}
-  <p class="lead">A web app can’t ring by itself, so Awqat hands your alarm times to a shortcut that puts them in your Clock. You add it once.</p>
-  <ol class="steps">${STEPS.map((s) => `<li><span>${s}</span></li>`).join('')}</ol>
-  <p class="lead">To stop it asking before it replaces old alarms, turn on <b>Allow Deleting Without Confirmation</b> in Settings, Apps, Shortcuts, Advanced.</p>
-  <div class="foot"><button class="btn" data-act="setloud" data-ready="1">${I.loud(20)}${loud.length ? 'Set my alarms' : 'Test the shortcut'}</button></div></div>`;
+  const link = shortcutLink();
+  return `<div class="screen">${backbar('Two taps, only once', '#/')}
+  <p class="lead">Only your iPhone’s own Clock can ring on silent. This lets Awqat fill it in for you. After today, saving your times is all you do.</p>
+  <ol class="cards">
+    <li><b>${link ? 'Add the Awqat shortcut' : 'Make the Awqat shortcut'}</b>${link ? '<p>Tap Add Shortcut when it opens.</p>' : '<p>This copies the words below and opens Shortcuts. Paste them in the box that says Describe a Shortcut.</p>'}
+      <button class="btn" data-act="getshortcut">${link ? 'Add it' : 'Copy and open Shortcuts'}</button>
+      ${link ? '' : `<blockquote>${RECIPE}</blockquote>`}</li>
+    <li><b>Put the alarms in your Clock</b><p>Allow what your iPhone asks the first time.</p>
+      <button class="btn" data-act="setloud" data-ready="1">${I.loud(20)}Set my alarms</button></li>
+  </ol>
+  ${link ? '' : `<details class="hand"><summary>No Describe box on your iPhone?</summary><p>It needs iOS 27 on an iPhone 15 Pro or newer. On others, build it by hand once.</p><ol class="steps">${BY_HAND.map((s) => `<li><span>${s}</span></li>`).join('')}</ol></details>`}
+  </div>`;
+}
+
+export function photos() {
+  return `<div class="screen">${backbar('Photos', '#/more')}<p class="lead">Every photo is free to use under the Unsplash License. Thank you to the people who took them.</p>
+  <div class="credits">${Object.keys(PHOTOS).map((k) => `<a href="${creditURL(k)}" target="_blank" rel="noopener">${img(k, 480)}<span><b>${esc(PHOTOS[k].by)}</b><small>${esc(PHOTOS[k].what)}</small></span></a>`).join('')}</div></div>`;
 }
 
 // ---------- QIBLA ----------
@@ -148,8 +169,7 @@ export function qibla() {
   const dLat = toR(21.4225 - loc.lat), dLng = toR(39.8262 - loc.lng);
   const km = Math.round(2 * R * Math.asin(Math.sqrt(Math.sin(dLat / 2) ** 2 + Math.cos(toR(loc.lat)) * Math.cos(toR(21.4225)) * Math.sin(dLng / 2) ** 2)));
   const dirs = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'];
-  return `<div class="screen">${backbar('Qibla')}
-  <div style="text-align:center;margin-top:18px;display:flex;flex-direction:column;gap:4px"><span class="ar" style="font-size:26px;color:var(--accent)">القبلة</span><span class="h1">Facing Makkah</span><span class="small muted">${esc(loc.label)}, ${km.toLocaleString()} km to the Kaaba</span></div>
+  return `<div class="screen">${banner('Facing Makkah', 'kaaba', '#/', esc(loc.label) + ', ' + km.toLocaleString() + ' km to the Kaaba')}
   <div class="compass">
     <div class="dial" id="dial">
       <svg viewBox="0 0 300 300" width="300" height="300" aria-hidden="true">
@@ -175,7 +195,7 @@ export function quranList(list, q = '') {
   const m = setting('mushaf');
   const last = store.get('lastRead', null);
   const items = (list || []).filter((s) => !q || (s.englishName + ' ' + s.number + ' ' + s.englishNameTranslation).toLowerCase().includes(q.toLowerCase()));
-  return `<div class="screen">${backbar("The Qur'an")}
+  return `<div class="screen">${banner('The Qur’an', 'quran')}
   <div class="seg" style="margin:18px 18px 0" role="group" aria-label="Mushaf"><button data-act="mushaf" data-v="madani" aria-pressed="${m === 'madani'}">Mushaf Madani</button><button data-act="mushaf" data-v="maki" aria-pressed="${m === 'maki'}">Mushaf Maki</button></div>
   <div class="pad" style="margin-top:12px;display:flex;gap:10px">
     <a class="btn" href="#/mushaf/${store.get('lastPage', 1)}" style="flex:1">${m === 'madani' ? 'Open the Madani Mushaf' : 'Open the Mushaf'}</a>
@@ -332,9 +352,9 @@ export function watchPage(v) {
   return `<div class="screen">${backbar('Videos', '#/more')}<div style="margin-top:16px">${v && v.length ? `<div class="list">${v.map((x) => `<a class="li" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener" style="gap:14px;justify-content:flex-start"><span class="th" style="flex:0 0 120px;height:68px;border-radius:12px;background:var(--card) center/cover url('https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg')"></span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-weight:500;line-height:1.3">${esc(x.title)}</span><span class="small muted">${esc(x.channel)}</span></span></a>`).join('')}</div>` : videoRail(v)}</div></div>`;
 }
 export function more() {
-  const rows = [['news', 'Islamic news'], ['watch', 'Videos'], ['calendar', 'Hijri calendar'], ['zakat', 'Zakat'], ['times', 'Masjid times'], ['saved', 'Saved boards'], ['pro', 'Lifetime'], ['settings', 'Settings']];
+  const rows = [['news', 'Islamic news'], ['watch', 'Videos'], ['calendar', 'Hijri calendar'], ['zakat', 'Zakat'], ['times', 'Masjid times'], ['saved', 'Saved boards'], ['pro', 'Lifetime'], ['photos', 'Photos'], ['settings', 'Settings']];
   return `<div class="screen">${backbar('More')}
-  <div class="menu">${rows.map(([k, n]) => `<a href="#/${k}">${FEATURE_ICON[k]}<span>${n}</span>${I.chev(16)}</a>`).join('')}</div></div>`;
+  <div class="menu">${rows.map(([k, n]) => `<a href="#/${k}">${tileIcon(k)}<span>${n}</span>${I.chev(16)}</a>`).join('')}</div></div>`;
 }
 
 // ---------- SETTINGS ----------
@@ -365,8 +385,7 @@ export function settings() {
 export function welcome() {
   const loc = setting('location');
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  return `<div class="screen welcome">${sky()}
-  <h1>Awqat</h1><p class="lead ink">Snap your masjid’s board, and never miss a salah.</p>
+  return `<div class="screen welcome"><header class="banner b-isha tall">${img('isha', 1200)}<div><h1>Awqat</h1><p>Snap your masjid’s board, and never miss a salah.</p></div></header>
   <div class="field"><label for="wstate">Your state</label><select id="wstate" class="input" data-act="state">${(COUNTRIES[loc.country] || COUNTRIES.Nigeria).map(([st]) => `<option value="${st}" ${loc.state === st ? 'selected' : ''}>${st === 'FCT' ? 'Abuja (FCT)' : st}</option>`).join('')}</select></div>
   ${isIOS && !standalone ? '<p class="lead">First tap Share in Safari, then Add to Home Screen, and open Awqat from there. Your times are kept separately in each place.</p>' : ''}
   <div class="foot"><button class="btn" data-act="start" data-v="snap">${I.camera(20)}Snap the board</button><button class="btn ghost" data-act="start">Use calculated times for now</button></div></div>`;

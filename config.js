@@ -4,6 +4,9 @@ window.AWQAT_CONFIG = {
   WORKER_URL: "https://awqat.abdvllhalimii.workers.dev",
   // Turn on once ANTHROPIC_API_KEY is set on the worker
   AI_ENABLED: false,
+  // iCloud link to the shortcut named Awqat. With it, people add the shortcut in one tap.
+  // Without it, the app shows how to make the shortcut once.
+  SHORTCUT_LINK: "",
   // Plans
   FREE_SNAPS_PER_DAY: 3,
   LIFETIME_PRICE_NGN: 2000,

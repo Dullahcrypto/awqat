@@ -17,6 +17,7 @@ export const I = {
   check: (w) => sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', w),
   minus: (w) => sv('<path d="M5 12h14"/>', w),
   plus: (w) => sv('<path d="M5 12h14M12 5v14"/>', w),
+  grid: (w) => sv('<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>', w),
   gear: (w) => sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', w),
   chev: (w = 18) => sv('<path d="M9 5l7 7-7 7"/>', w),
   shuffle: (w) => sv('<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>', w),
@@ -49,17 +50,17 @@ export function hijriParts(d) {
 
 // name, note, colors shown
 export const LOOKS = [
-  ['sky', 'Sky', 'The color follows the prayer', ['#2C3163', '#F2E7C9', '#A9442E']],
-  ['clay', 'Clay', 'Warm sand and red clay', ['#EEE3D0', '#A84B29']],
-  ['ink', 'Ink & Brass', 'Dark blue and brass', ['#0F1522', '#D2A65A']],
-  ['paper', 'Paper', 'Plain, with green', ['#F4F2EC', '#1E6B4F']],
-  ['auto', 'Auto', 'Changes look through the day', ['#F4F2EC', '#A84B29', '#0F1522']]
+  ['sky', 'Sky', 'The color follows the prayer', ['#26357C', '#3B6CC0', '#D9591C']],
+  ['clay', 'Clay', 'White and red clay', ['#F9DFCF', '#B23A17']],
+  ['ink', 'Ink & Brass', 'Near black and brass', ['#0B0F1C', '#E3AE47']],
+  ['paper', 'Paper', 'Plain, with green', ['#FFFFFF', '#0A6B47']],
+  ['auto', 'Auto', 'Changes look through the day', ['#FFFFFF', '#B23A17', '#0B0F1C']]
 ];
 export const looks = (current) => `<div class="looks" role="group" aria-label="Look">${LOOKS.map(([k, n, d, c]) =>
   `<button data-act="theme" data-v="${k}" aria-pressed="${current === k}"><span class="dots">${c.map((x) => `<i style="background:${x}"></i>`).join('')}</span><span><b>${n}</b><small>${d}</small></span>${current === k ? I.check(20) : ''}</button>`).join('')}</div>`;
 export const lookSheet = (current) => `<div class="sheet-bg" data-act="closesheet"></div><div class="sheet" role="dialog" aria-label="Choose a look"><h2 class="h2">Choose a look</h2>${looks(current)}<button class="btn" data-act="closesheet">Done</button></div>`;
 
-const fi = (d) => `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const fi = (d) => `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 export const FEATURE_ICON = {
   hadith: fi('<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/><path d="M9 11h6M9 14.5h6M9 18h3.5"/>'),
   sirah: fi('<path d="M9 4L3.5 6.5v13L9 17l6 2.5 5.5-2.5V4L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'),
@@ -73,5 +74,10 @@ export const FEATURE_ICON = {
   times: fi('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   saved: fi('<path d="M6 3h12v18l-6-4-6 4z"/>'),
   pro: fi('<circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.6L7.5 21l4.5-2.5 4.5 2.5-1.3-7.4"/>'),
+  photos: fi('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>'),
   settings: fi('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>')
 };
+
+// Each feature has its own color. White on every one passes 4.5 to 1.
+const TINT = { hadith: '#0B7A55', sirah: '#BC4B0C', duas: '#B4235A', tasbih: '#1F5FBF', names: '#8A5A00', news: '#1F5FBF', watch: '#BF2B2B', calendar: '#0B7A55', zakat: '#8A5A00', times: '#0A6F80', saved: '#B4235A', pro: '#8A5A00', photos: '#0A6F80', settings: '#4A5568' };
+export const tileIcon = (k) => `<i class="ti" style="background:${TINT[k]}">${FEATURE_ICON[k]}</i>`;

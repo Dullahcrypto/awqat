@@ -1,12 +1,13 @@
 import { store, setting, setSetting } from './store.js';
-import { currentKey, SKY, saveSnap, deleteSnap, useSnap, schedule, effectiveTheme, calc, activeSnap } from './prayer.js';
-import { home, liveTick } from './home.js';
+import { saveSnap, deleteSnap, useSnap, schedule, effectiveTheme, calc, activeSnap } from './prayer.js';
+import { home, liveTick, refreshHome, phase, pick, step } from './home.js';
+import { showPhoto, preload } from './photos.js';
 import * as P from './pages.js';
 import { toast, I, lookSheet } from './ui.js';
 import { readOnDevice } from './ocr.js';
 import { canSnap, recordSnap, buyLifetime, restore, checkAI, aiOn } from './plan.js';
 import { WORKER, shrink, scanBoard, quran, hadith, COLLECTIONS, news, videos } from './net.js';
-import { shortcutURL, markLoudSet, markQuietSet, calendarFile, androidAlarmURL, isIOS } from './alerts.js';
+import { loudTimes, shortcutURL, markLoudSet, markQuietSet, calendarFile, androidAlarmURL, isIOS } from './alerts.js';
 import { COUNTRIES, placeLabel } from '../data/places.js';
 import { DHIKR } from '../data/content.js';
 
@@ -14,19 +15,20 @@ const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
 const cache = { list: null, surah: {}, page: {}, news: undefined, vids: undefined, q: '' };
 
-const PHASE = { Fajr: 'fajr', Sunrise: 'day', Dhuhr: 'day', Asr: 'asr', Maghrib: 'maghrib', Isha: 'isha' };
 function applyTheme() {
-  const html = document.documentElement, t = effectiveTheme(), sky = PHASE[SKY[currentKey()]];
+  const html = document.documentElement, t = effectiveTheme(), sky = phase();
   if (html.dataset.theme !== t) html.dataset.theme = t;
   if (html.dataset.sky !== sky) html.dataset.sky = sky;
-  const bg = getComputedStyle(html).getPropertyValue('--bg').trim();
+  // On Today the bar above the page takes the color of the photo's sky.
+  const css = getComputedStyle(html), top = (location.hash.slice(1) || '/') === '/' ? css.getPropertyValue('--sky').trim() : '';
+  const bg = top || css.getPropertyValue('--bg').trim();
   document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
 }
 
 // The bar shows on Today. Every other page has its own back button.
 function nav(route) {
   $nav.hidden = route !== '/';
-  if (!$nav.innerHTML) $nav.innerHTML = `<a href="#/quran">Qur’an</a><a href="#/qibla">Qibla</a><a class="snapbtn" href="#/snap">${I.camera(20)}Snap</a><a href="#/alerts">Alerts</a><a href="#/more">More</a>`;
+  if (!$nav.innerHTML) $nav.innerHTML = `<a href="#/quran">${I.book(23)}Qur’an</a><a href="#/qibla">${I.compass(23)}Qibla</a><a class="snapbtn" href="#/snap"><i>${I.camera(28)}</i>Snap</a><a href="#/alerts">${I.bell(23)}Alerts</a><a href="#/more">${I.grid(23)}More</a>`;
 }
 
 function loadFeeds() {
@@ -73,6 +75,7 @@ function view(route) {
   if (route === '/more') return P.more();
   if (route === '/pro') return P.pro();
   if (route === '/settings') return P.settings();
+  if (route === '/photos') return P.photos();
   return home();
 }
 
@@ -80,8 +83,11 @@ let lastRoute = '';
 function render(keepScroll) {
   const route = location.hash.slice(1) || '/';
   applyTheme();
+  if (keepScroll && route === '/' && lastRoute === '/' && refreshHome()) return;
   const y = window.scrollY;
   $app.innerHTML = view(route);
+  $app.classList.toggle('today', route === '/');
+  if (route === '/') { showPhoto(phase()); preload(); }
   nav(route);
   $app.classList.toggle('enter', route !== lastRoute);
   if (keepScroll && route === lastRoute) window.scrollTo(0, y); else if (route !== lastRoute) window.scrollTo(0, 0);
@@ -136,7 +142,7 @@ document.addEventListener('click', async (e) => {
     }
     case 'manual': P.ps.pending = { times: P.ps.partial || (activeSnap() || {}).times || {} }; location.hash = '#/review'; break;
     case 'fix': P.ps.pending = { times: P.merged(), source: 'photo' }; location.hash = '#/review'; break;
-    case 'update': keep(P.merged()); break;
+    case 'update': keep(P.merged(), isIOS && loudTimes().length); break;
     case 'ai': {
       if (!P.ps.preview) break;
       try {
@@ -152,7 +158,20 @@ document.addEventListener('click', async (e) => {
       const times = {};
       new FormData(document.getElementById('rform')).forEach((val, name) => { if (val) times[name] = { adhan: '', iqama: String(val) }; });
       if (!Object.keys(times).length) { toast('Add at least one time first'); break; }
-      keep(times); break;
+      keep(times, el.dataset.alarm); break;
+    }
+    case 'ring': {
+      setSetting('modes', Object.fromEntries(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((x) => [x, v === 'all' || x === 'fajr' ? 'loud' : 'quiet'])));
+      // The page isn't drawn again, so times being typed stay.
+      el.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === el)); break;
+    }
+    case 'pick': pick(k); break;
+    case 'clockyes': store.set('askClock', false); toast('Good. From now on, saving your times is enough.'); render(true); break;
+    case 'clockno': store.set('askClock', false); store.set('shortcutReady', false); store.set('loudSet', null); location.hash = '#/setup'; break;
+    case 'getshortcut': {
+      if (P.shortcutLink()) { location.href = P.shortcutLink(); break; }
+      try { await navigator.clipboard.writeText(P.RECIPE); toast('Copied. Paste it in Shortcuts.'); } catch { toast('Copy the words below, then open Shortcuts'); break; }
+      location.href = 'shortcuts://create-shortcut'; break;
     }
     case 'usesnap': useSnap(el.dataset.id || null); toast('Updated'); render(true); break;
     case 'delsnap': if (confirm('Delete these saved times?')) { deleteSnap(el.dataset.id); render(true); } break;
@@ -161,11 +180,9 @@ document.addEventListener('click', async (e) => {
     case 'backup': setSetting('backup', !setting('backup')); render(true); break;
     case 'extra': setSetting('extras', { ...setting('extras'), [k]: !setting('extras')[k] }); render(true); break;
     case 'setloud': {
-      if (!isIOS) { toast('Open Awqat on your iPhone to set its alarms'); break; }
-      if (!el.dataset.ready && !store.get('shortcutReady', false)) { location.hash = '#/setup'; break; }
-      store.set('shortcutReady', true); markLoudSet();
-      location.href = shortcutURL();
-      if (el.dataset.ready) setTimeout(() => { location.hash = '#/alerts'; }, 600); else setTimeout(() => render(true), 600);
+      if (!isIOS) { location.hash = '#/alerts'; toast('Loud alarms work on an iPhone'); break; }
+      if (el.dataset.ready) store.set('shortcutReady', true);
+      setAlarms();
       break;
     }
     case 'ics': await giveCalendar(); break;
@@ -254,13 +271,26 @@ document.addEventListener('input', (e) => {
 
 /** A new photo is compared with the times in use. The first one gets a full check. */
 const readTo = () => (activeSnap() ? '#/changed' : '#/review');
-function keep(times) {
-  const first = !activeSnap();
+function keep(times, alarm) {
   saveSnap({ id: 's' + Date.now(), label: 'Board, ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), date: Date.now(), times });
   P.ps.pending = null; P.ps.preview = null; P.ps.shown = null; P.ps.partial = null;
+  if (alarm) return setAlarms();
   toast('Saved. Awqat now follows these times.');
-  location.hash = first ? '#/alerts' : '#/';
+  location.hash = '#/';
 }
+/** Hands every loud time to the iPhone's Clock. The first time, the shortcut has to be added. */
+function setAlarms() {
+  if (!store.get('shortcutReady', false)) { location.hash = '#/setup'; return; }
+  if (!store.get('loudSet', null)) store.set('askClock', true);
+  markLoudSet();
+  location.href = shortcutURL();
+  setTimeout(() => { if ((location.hash.slice(1) || '/') === '/') render(true); else location.hash = '#/'; }, 600);
+}
+document.addEventListener('awqat:pick', () => { if ((location.hash.slice(1) || '/') === '/') { refreshHome(true); applyTheme(); } });
+// Swipe the photo to go through the prayers.
+let sx = null, sy = 0;
+document.addEventListener('touchstart', (e) => { sx = e.target.closest('.hero') ? e.touches[0].clientX : null; sy = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', (e) => { if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(t.clientY - sy) * 1.5) step(dx < 0 ? 1 : -1); sx = null; }, { passive: true });
 
 async function giveCalendar() {
   const file = new File([calendarFile()], 'awqat-reminders.ics', { type: 'text/calendar' });

@@ -25,6 +25,10 @@ async function open(hash, { at = '2026-12-28T12:20:00+01:00', data = saved, name
   await page.goto(base + hash);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
+  // Real photos have to arrive, or the page counts as broken.
+  const got = await page.waitForFunction(() => [...document.querySelectorAll('.shot, .arch img, .banner img, .wide img, .credits img')].every((i) => i.complete && i.naturalWidth) && (!document.querySelector('.shots') || document.querySelector('.shot.on')), null, { timeout: 15000 }).catch(() => null);
+  if (!got) bad.push(name + ': a photo did not load');
+  await page.waitForTimeout(950);
   if (name) await shot(page, name, tall);
   return page;
 }
@@ -37,7 +41,7 @@ async function shot(page, name, tall = true) {
   if (wide > 0) bad.push(`${name}: ${wide}px too wide`);
   const small = await page.evaluate(() => [...document.querySelectorAll('button, a, select, label.btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 34 || r.width < 40); }).map((e) => e.textContent.trim().slice(0, 30) || e.getAttribute('aria-label')));
   if (small.length) console.log('SMALL', name, small.join(' | '));
-  const cut = await page.evaluate(() => [...document.querySelectorAll('.strip span, .quick a, .nav a, .choice button, .timebox, .next-row, .btn')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 30)));
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.strip button, .quick a, .nav a, .choice button, .timebox, .next, .btn, .warn, .wide, .banner')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 30)));
   if (cut.length) bad.push(name + ' cut: ' + cut.join(' | '));
   const jpg = await page.screenshot({ type: 'jpeg', quality: 72, fullPage: tall });
   console.log('PHOTO', name, jpg.toString('base64'));
@@ -74,6 +78,7 @@ const jobs = [
   () => open('#/news', { name: '26-news' }),
   () => open('#/sirah', { name: '27-sirah', tall: false }),
   () => open('#/pro', { name: '28-lifetime' }),
+  () => open('#/photos', { name: '29-photos' }),
   // Changing alerts
   async () => {
     const p = await open('#/alerts', { data: { ...saved, shortcutReady: true } });
@@ -88,21 +93,46 @@ const jobs = [
   async () => { const p = await open('#/alerts'); await p.click('[data-act=setloud]'); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => location.hash), '#/setup'); },
   // A second photo shows only what moved
   async () => {
-    const p = await open('#/snap', { scan: { times: { ...board, fajr: T('05:50'), asr: T('16:15') }, confidence: 'high' } });
+    const p = await open('#/snap', { data: { ...saved, shortcutReady: true, loudSet: ['05:30', '05:35'] }, scan: { times: { ...board, fajr: T('05:50'), asr: T('16:15') }, confidence: 'high' } });
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     await p.setInputFiles('input[type=file] >> nth=1', { name: 'b.png', mimeType: 'image/png', buffer: png });
     await p.click('[data-act=read]'); await p.waitForFunction(() => location.hash === '#/changed');
     await shot(p, '31-changed');
     assert.equal(await p.locator('.diff').count(), 2);
-    await p.click('[data-act=update]'); await p.waitForTimeout(400);
-    assert.equal(await p.evaluate(() => location.hash), '#/'); assert.match(await p.textContent('.strip'), /5:50.*1:15.*4:15/s);
+    await p.click('[data-act=update]'); await p.waitForTimeout(900);
+    assert.equal(await p.evaluate(() => location.hash), '#/'); assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem('awqat:loudSet'))), ['05:40', '05:45']); assert.match(await p.textContent('.strip'), /5:50.*1:15.*4:15/s);
   },
   // Typing the times, the first time
   async () => {
     const p = await open('#/snap', { data: { onboarded: true } });
     await p.click('[data-act=manual]'); await p.waitForTimeout(300); await shot(p, '32-type-times');
-    await p.fill('input[name=fajr]', '05:45'); await p.click('[data-act=savesnap]'); await p.waitForTimeout(400);
-    assert.equal(await p.evaluate(() => location.hash), '#/alerts'); assert.match(await p.textContent('.rows'), /Fajr5:35 AM/);
+    await p.fill('input[name=fajr]', '05:45');
+    await p.click('[data-act=ring][data-v=all]'); assert.equal(await p.inputValue('input[name=fajr]'), '05:45', 'choosing what rings keeps the typed time');
+    await p.click('[data-alarm]'); await p.waitForTimeout(400);
+    // The first time ever, it goes to the one-time setup. From there the alarms go out.
+    assert.equal(await p.evaluate(() => location.hash), '#/setup');
+    await p.click('[data-act=setloud]'); await p.waitForTimeout(900);
+    const set = JSON.parse(await p.evaluate(() => localStorage.getItem('awqat:loudSet')));
+    assert.equal(set.length, 6); assert.equal(set[0], '05:35');
+    assert.equal(await p.evaluate(() => location.hash), '#/'); assert.match(await p.textContent('.ask'), /show up in the Clock/); await shot(p, '34-did-it-work', false);
+    await p.click('[data-act=clockyes]'); assert.equal(await p.locator('.ask').count(), 0);
+    // From now on it is one tap.
+    await p.evaluate(() => { location.hash = '#/times'; }); await p.waitForTimeout(300); await p.fill('input[name=fajr]', '05:50'); await p.click('[data-alarm]'); await p.waitForTimeout(900);
+    assert.equal(JSON.parse(await p.evaluate(() => localStorage.getItem('awqat:loudSet')))[0], '05:40'); assert.equal(await p.evaluate(() => location.hash), '#/');
+  },
+  // Tapping an arch, or swiping the photo, moves to that prayer's sky
+  async () => {
+    const p = await open('#/'); await p.click('[data-k=maghrib]'); await p.waitForTimeout(1500);
+    assert.match(await p.textContent('.next'), /Maghrib\s*6:30/); assert.equal(await p.evaluate(() => document.documentElement.dataset.sky), 'maghrib');
+    assert.equal(await p.getAttribute('.shot.on', 'data-p'), 'maghrib'); await shot(p, '35-picked-maghrib', false);
+    const swipe = (a, b) => p.evaluate(([a, b]) => { const h = document.querySelector('.hero'), t = (x) => ({ clientX: x, clientY: 200 }); const ev = (n, k, x) => { const e = new Event(n, { bubbles: true }); e[k] = [t(x)]; h.dispatchEvent(e); }; ev('touchstart', 'touches', a); ev('touchend', 'changedTouches', b); }, [a, b]);
+    await swipe(280, 90); assert.match(await p.textContent('.next'), /Isha/); await swipe(90, 280); assert.match(await p.textContent('.next'), /Maghrib/);
+  },
+  // With no photos at all, the drawn sky stands in
+  async () => {
+    const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], viewport: { width, height }, deviceScaleFactor: 2, timezoneId: 'Africa/Lagos', serviceWorkers: 'block' }), p = await ctx.newPage();
+    await p.route('https://images.unsplash.com/**', (r) => r.abort()); await p.addInitScript((d) => { for (const k in d) localStorage.setItem('awqat:' + k, JSON.stringify(d[k])); }, saved);
+    await p.goto(base + '#/'); await p.waitForSelector('.shots.plain .sky'); await p.waitForTimeout(600); await shot(p, '36-no-photos', false);
   },
   // Every look can be picked from Today
   async () => {
