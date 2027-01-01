@@ -15,9 +15,8 @@ ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json
 xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
 go() { for i in 1 2 3 4; do xcrun simctl openurl $ID "http://localhost:8002/$2" && break; sleep 15; done; sleep ${3:-7}; xcrun simctl io $ID screenshot /tmp/pics/$1.png >/dev/null 2>&1; }
 go warm "new/seed.html?p=duas&r=ar" 25
-go new-duas "new/seed.html?p=duas&r=ar"; go old-duas "old/seed.html?p=duas&r=ar"
-go new-hadith "new/seed.html?p=hadith&r=ar" 10; go old-hadith "old/seed.html?p=hadith&r=ar" 10
-go new-both "new/seed.html?p=duas&r=both"; go new-names "new/seed.html?p=names"; go old-names "old/seed.html?p=names"
-go new-surah "new/seed.html?p=surah/67&r=ar" 10; go new-sirah "new/seed.html?p=sirah"
+go old-hadith "old/seed.html?p=hadith" 10
+go new-surah-both "new/seed.html?p=surah/67&r=both" 10; go new-surah-ar "new/seed.html?p=surah/67&r=ar" 10; go new-surah-en "new/seed.html?p=surah/67&r=en" 10
+go new-duas "new/seed.html?p=duas&r=ar"; go new-hadith "new/seed.html?p=hadith&r=ar" 10; go new-both "new/seed.html?p=duas&r=both"; go new-mushaf "new/seed.html?p=mushaf/2" 10
 ls -la /tmp/pics
 cd /tmp/pics; for f in *.png; do sips -s format jpeg -s formatOptions 70 --resampleWidth 900 $f --out ${f%.png}.jpg >/dev/null; echo "PHOTO ${f%.png} $(base64 -i ${f%.png}.jpg | tr -d '\n')"; done
