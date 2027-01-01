@@ -37,3 +37,22 @@ jobs:
           npm init -y >/dev/null && npm i --silent playwright && npx playwright install --with-deps webkit chromium >/dev/null 2>&1
           (cd / && python3 -m http.server 8001 --directory /tmp/site >/dev/null 2>&1 &) ; sleep 1
           node upgrade.mjs
+  arabic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir /tmp/ar && cd /tmp/ar && curl -sfo quran.json https://api.alquran.cloud/v1/quran/quran-uthmani
+          for c in nawawi bukhari muslim abudawud tirmidhi; do curl -sfO https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-$c.json & done; wait; ls -la
+          pip install -q fonttools brotli uharfbuzz
+      - run: python3 tests/arabic.py /tmp/ar
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: b5de300f009a4b70bd7276c7eea934e983348465 }
+      - run: bash new/tests/iphone.sh new old

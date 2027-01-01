@@ -4,7 +4,7 @@ const PICS = 'photos-awqat-1';
 const SHELL = [
   './', 'index.html', 'config.js', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/home.js', 'js/photos.js', 'js/pages.js', 'js/prayer.js', 'js/store.js', 'js/ui.js', 'js/net.js', 'js/alerts.js', 'js/ocr.js', 'js/hw.js', 'data/hwnet.json', 'js/plan.js',
-  'fonts/Kufam.woff2', 'fonts/Outfit-Regular.woff2', 'fonts/Outfit-Medium.woff2', 'fonts/Outfit-SemiBold.woff2',
+  'fonts/Kufam.woff2', 'fonts/Amiri.woff2', 'fonts/AmiriQuran.woff2', 'fonts/Outfit-Regular.woff2', 'fonts/Outfit-Medium.woff2', 'fonts/Outfit-SemiBold.woff2',
   'data/content.js', 'data/places.js', 'vendor/adhan.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-180.png'
 ];
 
@@ -29,16 +29,15 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
-  const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   // Photos never change at the same address, so one copy is kept for good.
   if (url.hostname === 'images.unsplash.com') {
     e.respondWith(caches.open(PICS).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
     return;
   }
-  if (same || font) {
-    // stale-while-revalidate for the shell and fonts
+  if (same) {
+    // stale-while-revalidate for the shell
     e.respondWith(caches.open(V).then(async (c) => {
-      const hit = await c.match(req, { ignoreSearch: same });
+      const hit = await c.match(req, { ignoreSearch: true });
       const net = fetch(req).then((r) => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }).catch(() => hit);
       return hit || net;
     }));

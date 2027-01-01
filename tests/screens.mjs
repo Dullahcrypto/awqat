@@ -168,7 +168,8 @@ const jobs = [
     await p.evaluate(() => { location.hash = '#/duas'; }); await p.waitForTimeout(400); await p.reload(); await p.waitForSelector('.readbar');
     assert.equal(await p.getAttribute('[data-act=reading][data-v=en]', 'aria-pressed'), 'true');
     assert.equal(await p.locator('.list .t-ar:visible').count(), 0); assert.ok(await p.locator('.list .t-en:visible').count() > 5);
-    await p.click('[data-act=reading][data-v=ar]'); assert.equal(await p.locator('.list .t-en:visible').count(), 0); await shot(p, '43-duas-arabic', false);
+    await p.click('[data-act=reading][data-v=ar]'); assert.equal(await p.locator('.list .t-en:visible').count(), 0); await shot(p, '43-duas-arabic', false); await shot(p, '45-duas-all', true);
+    assert.ok(await p.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').some((f) => /Amiri/.test(f.family)) && getComputedStyle(document.querySelector('.ar')).fontFamily.startsWith('Amiri')), 'Arabic uses the font that comes with the app');
     await p.evaluate(() => { location.hash = '#/hadith'; }); await p.waitForSelector('.card .t-ar', { timeout: 20000 });
     assert.equal(await p.locator('.card .t-en:visible').count(), 0); await shot(p, '44-hadith-arabic', false);
     await p.click('[data-act=reading][data-v=both]'); assert.equal(await p.locator('.card .t-en:visible').count(), 1);

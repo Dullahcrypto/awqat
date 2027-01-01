@@ -262,7 +262,7 @@ export function hadithPage() {
   <div class="chips" style="margin-top:18px">${COLLECTIONS.map((c) => `<button class="chip" style="flex:0 0 auto;padding:0 14px" data-act="hcol" data-v="${c[0]}" aria-pressed="${c[0] === hs.col}">${esc(c[1].replace('Sahih ', '').replace('Forty Hadith of an-', '40 '))}</button>`).join('')}</div>
   <div class="card" style="margin-top:16px;min-height:220px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><span class="k">${esc(col[1])} ${hs.n}</span>${hs.data && hs.data.grade ? `<span class="small muted">${esc(hs.data.grade)}</span>` : ''}</div>
-    ${hs.err ? `<p class="muted">${esc(hs.err)}</p>` : hs.data ? `${hs.data.ar ? `<p class="ar t-ar" lang="ar" style="font-size:22px;line-height:1.9;margin:0 0 14px">${esc(hs.data.ar)}</p>` : '<p class="only-ar muted" style="margin:0 0 10px">There’s no Arabic for this one here, so this is the translation.</p>'}<p class="${hs.data.ar ? 't-en' : ''}" style="margin:0;line-height:1.65">${esc(hs.data.en)}</p>${hs.data.section ? `<p class="small muted" style="margin:12px 0 0">${esc(hs.data.section)}</p>` : ''}` : '<div class="spinner"></div>'}
+    ${hs.err ? `<p class="muted">${esc(hs.err)}</p>` : hs.data ? `${hs.data.ar ? `<p class="ar t-ar" lang="ar" style="font-size:25px;line-height:2;margin:0 0 14px">${esc(hs.data.ar)}</p>` : '<p class="only-ar muted" style="margin:0 0 10px">There’s no Arabic for this one here, so this is the translation.</p>'}<p class="${hs.data.ar ? 't-en' : ''}" style="margin:0;line-height:1.65">${esc(hs.data.en)}</p>${hs.data.section ? `<p class="small muted" style="margin:12px 0 0">${esc(hs.data.section)}</p>` : ''}` : '<div class="spinner"></div>'}
   </div>
   <div class="pad" style="display:flex;gap:10px;margin-top:16px">
     <button class="btn ghost" data-act="hprev" ${hs.n <= 1 ? 'disabled' : ''}>Previous</button>
@@ -284,7 +284,7 @@ export function sirah() {
 }
 export function duas() {
   return `<div class="screen">${backbar('Duas & adhkar')}${readbar()}
-  <div class="list" style="margin-top:8px">${DUAS.map(([t, a, e, s], i) => `<div class="li rise" style="--i:${i};flex-direction:column;align-items:stretch;gap:8px"><span class="k">${esc(t)}</span><span class="ar t-ar" lang="ar" style="font-size:24px;line-height:1.9;text-align:right">${a}</span><span class="t-en" style="line-height:1.55">${esc(e)}</span><span class="small muted">${esc(s)}</span></div>`).join('')}</div></div>`;
+  <div class="list" style="margin-top:8px">${DUAS.map(([t, a, e, s], i) => `<div class="li rise" style="--i:${i};flex-direction:column;align-items:stretch;gap:8px"><span class="k">${esc(t)}</span><span class="ar t-ar" lang="ar" style="font-size:27px;line-height:2;text-align:right">${a}</span><span class="t-en" style="line-height:1.55">${esc(e)}</span><span class="small muted">${esc(s)}</span></div>`).join('')}</div></div>`;
 }
 export function names() {
   return `<div class="screen">${backbar('The 99 Names')}

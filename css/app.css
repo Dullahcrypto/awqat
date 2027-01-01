@@ -1,10 +1,13 @@
 /* Awqat. Every look is one set of colors on the same layout. */
+/* Arabic comes with the app. Amiri draws each letter and its dots as one piece; Noto Naskh draws the dots apart, and they can land among the vowel marks. */
+@font-face{font-family:'Amiri';src:url(../fonts/Amiri.woff2) format('woff2');font-display:block}
+@font-face{font-family:'Amiri Quran';src:url(../fonts/AmiriQuran.woff2) format('woff2');font-display:block}
 @font-face{font-family:'Kufam';font-weight:400 900;src:url(../fonts/Kufam.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'Outfit';font-weight:400;src:url(../fonts/Outfit-Regular.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'Outfit';font-weight:500;src:url(../fonts/Outfit-Medium.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'Outfit';font-weight:600 700;src:url(../fonts/Outfit-SemiBold.woff2) format('woff2');font-display:swap}
 :root{
-  --fd:'Kufam','Outfit',system-ui,sans-serif;--fb:'Outfit',system-ui,sans-serif;--fa:'Noto Naskh Arabic',serif;
+  --fd:'Kufam','Outfit','Amiri',system-ui,sans-serif;--fb:'Outfit','Amiri',system-ui,sans-serif;--fa:'Amiri',serif;
   --r:20px;--ease:cubic-bezier(.2,.7,.2,1);--glow:#FFC46B;--sun:#FFC46B;--moon:#FFE7B0;--loud:#C2381A;--hero-ink:#FFFFFF;
   --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);--edge:20px;
 }
