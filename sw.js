@@ -1,5 +1,5 @@
 // Awqat service worker: app shell offline, network-first for data.
-const V = 'awqat-v17';
+const V = 'awqat-v18';
 const PICS = 'photos-awqat-1';
 const SHELL = [
   './', 'index.html', 'config.js', 'css/app.css', 'manifest.webmanifest',

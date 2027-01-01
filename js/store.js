@@ -22,6 +22,7 @@ export const defaults = {
   backup: true,                // a second Fajr alarm, 5 minutes after the first
   extras: { kahf: false, adhkar: false, fasts: false },
   mushaf: 'madani',
+  reading: 'both',             // ar, en or both, in the Qur'an, Hadith and Duas
   clock24: false
 };
 

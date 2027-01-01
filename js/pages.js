@@ -191,6 +191,10 @@ export function qibla() {
 }
 
 // ---------- QUR'AN ----------
+const READ = [['ar', 'Arabic'], ['both', 'Both'], ['en', 'Translation']];
+/** Arabic, translation or both. One choice for the Qur'an, Hadith and Duas, and it stays on screen while reading. */
+const readbar = () => `<div class="readbar"><div class="seg" role="group" aria-label="What to read">${READ.map(([k, n]) => `<button data-act="reading" data-v="${k}" aria-pressed="${setting('reading') === k}">${n}</button>`).join('')}</div></div>`;
+const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 export function quranList(list, q = '') {
   const m = setting('mushaf');
   const last = store.get('lastRead', null);
@@ -210,12 +214,12 @@ export function quranList(list, q = '') {
 export function surah(data, n) {
   if (!data) return `<div class="screen">${backbar('Surah', '#/quran')}<div class="spinner"></div></div>`;
   const [ar, en] = data;
-  return `<div class="screen">${backbar(ar.englishName, '#/quran')}
+  return `<div class="screen">${backbar(ar.englishName, '#/quran')}${readbar()}
   <div style="text-align:center;margin:20px 22px 6px;display:flex;flex-direction:column;gap:4px"><span class="ar" style="font-size:34px">${esc(ar.name)}</span><span class="small muted">${esc(ar.englishNameTranslation)}, ${ar.numberOfAyahs} ayahs, ${esc(ar.revelationType)}</span></div>
-  ${n !== 1 && n !== 9 ? '<p class="ar" style="text-align:center;font-size:26px;margin:14px 0 0">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>' : ''}
+  ${n !== 1 && n !== 9 ? `<p class="ar t-ar" lang="ar" style="text-align:center;font-size:26px;margin:14px 0 0">${BISMILLAH}</p><p class="only-en pad" style="text-align:center;margin-top:14px">In the name of Allah, the Entirely Merciful, the Especially Merciful.</p>` : ''}
   <div class="list">${ar.ayahs.map((a, i) => {
     let t = a.text; if (n !== 1 && i === 0) t = t.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
-    return `<div class="ayah" id="a${a.numberInSurah}"><div class="a">${esc(t)} <span class="num">${a.numberInSurah}</span></div><div class="e">${esc(en.ayahs[i].text)}</div>
+    return `<div class="ayah" id="a${a.numberInSurah}"><div class="a t-ar" lang="ar">${esc(t)} <span class="num">${a.numberInSurah}</span></div><div class="e t-en"><span class="num only-en">${a.numberInSurah}</span>${esc(en.ayahs[i].text)}</div>
     <button class="small muted" style="background:none;border:none;padding:8px 0 0;font-weight:600" data-act="bookmark" data-s="${n}" data-a="${a.numberInSurah}" data-name="${esc(ar.englishName)}">Mark as last read</button></div>`; }).join('')}</div>
   <div class="pad" style="display:flex;gap:10px;margin-top:16px">${n > 1 ? `<a class="btn ghost" href="#/surah/${n - 1}">Previous</a>` : ''}${n < 114 ? `<a class="btn" href="#/surah/${n + 1}">Next surah</a>` : ''}</div>
   </div>`;
@@ -249,11 +253,11 @@ export function mushaf(data, p) {
 export const hs = { col: 'nawawi', n: 1, data: null, err: '' };
 export function hadithPage() {
   const col = COLLECTIONS.find((c) => c[0] === hs.col);
-  return `<div class="screen">${backbar('Hadith')}
+  return `<div class="screen">${backbar('Hadith')}${readbar()}
   <div class="chips" style="margin-top:18px">${COLLECTIONS.map((c) => `<button class="chip" style="flex:0 0 auto;padding:0 14px" data-act="hcol" data-v="${c[0]}" aria-pressed="${c[0] === hs.col}">${esc(c[1].replace('Sahih ', '').replace('Forty Hadith of an-', '40 '))}</button>`).join('')}</div>
   <div class="card" style="margin-top:16px;min-height:220px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><span class="k">${esc(col[1])} ${hs.n}</span>${hs.data && hs.data.grade ? `<span class="small muted">${esc(hs.data.grade)}</span>` : ''}</div>
-    ${hs.err ? `<p class="muted">${esc(hs.err)}</p>` : hs.data ? `${hs.data.ar ? `<p class="ar" style="font-size:22px;line-height:1.9;margin:0 0 14px">${esc(hs.data.ar)}</p>` : ''}<p style="margin:0;line-height:1.65">${esc(hs.data.en)}</p>${hs.data.section ? `<p class="small muted" style="margin:12px 0 0">${esc(hs.data.section)}</p>` : ''}` : '<div class="spinner"></div>'}
+    ${hs.err ? `<p class="muted">${esc(hs.err)}</p>` : hs.data ? `${hs.data.ar ? `<p class="ar t-ar" lang="ar" style="font-size:22px;line-height:1.9;margin:0 0 14px">${esc(hs.data.ar)}</p>` : '<p class="only-ar muted" style="margin:0 0 10px">There’s no Arabic for this one here, so this is the translation.</p>'}<p class="${hs.data.ar ? 't-en' : ''}" style="margin:0;line-height:1.65">${esc(hs.data.en)}</p>${hs.data.section ? `<p class="small muted" style="margin:12px 0 0">${esc(hs.data.section)}</p>` : ''}` : '<div class="spinner"></div>'}
   </div>
   <div class="pad" style="display:flex;gap:10px;margin-top:16px">
     <button class="btn ghost" data-act="hprev" ${hs.n <= 1 ? 'disabled' : ''}>Previous</button>
@@ -274,8 +278,8 @@ export function sirah() {
   <div class="list">${SIRAH.map(([y, t, d], i) => `<div class="li rise" style="--i:${i};align-items:flex-start;flex-direction:column;gap:4px"><span class="k" style="color:var(--accent)">${y}</span><span class="h2" style="font-size:22px">${esc(t)}</span><span class="muted" style="line-height:1.55">${esc(d)}</span></div>`).join('')}</div></div>`;
 }
 export function duas() {
-  return `<div class="screen">${backbar('Duas & adhkar')}
-  <div class="list" style="margin-top:8px">${DUAS.map(([t, a, e, s], i) => `<div class="li rise" style="--i:${i};flex-direction:column;align-items:stretch;gap:8px"><span class="k">${esc(t)}</span><span class="ar" style="font-size:24px;line-height:1.9;text-align:right">${a}</span><span style="line-height:1.55">${esc(e)}</span><span class="small muted">${esc(s)}</span></div>`).join('')}</div></div>`;
+  return `<div class="screen">${backbar('Duas & adhkar')}${readbar()}
+  <div class="list" style="margin-top:8px">${DUAS.map(([t, a, e, s], i) => `<div class="li rise" style="--i:${i};flex-direction:column;align-items:stretch;gap:8px"><span class="k">${esc(t)}</span><span class="ar t-ar" lang="ar" style="font-size:24px;line-height:1.9;text-align:right">${a}</span><span class="t-en" style="line-height:1.55">${esc(e)}</span><span class="small muted">${esc(s)}</span></div>`).join('')}</div></div>`;
 }
 export function names() {
   return `<div class="screen">${backbar('The 99 Names')}

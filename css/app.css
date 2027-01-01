@@ -282,6 +282,13 @@ select.input{padding-right:40px;background:var(--card) url("data:image/svg+xml,%
 .compass .dial{position:absolute;inset:0;transition:transform .25s linear}
 .compass .needle{position:absolute;inset:0;display:flex;justify-content:center;transition:transform .6s var(--ease)}
 
+/* Arabic, translation or both */
+.readbar{position:sticky;top:var(--safe-t);z-index:5;padding:8px 14px;background:var(--bg)}
+html[data-read="en"] .t-ar,html[data-read="ar"] .t-en,.only-en,.only-ar{display:none!important}
+html[data-read="en"] .only-en{display:block!important}
+html[data-read="en"] .num.only-en{display:inline-flex!important;margin:0 8px 0 0}
+html[data-read="ar"] .only-ar{display:block!important}
+html[data-read="en"] .ayah .e{font-size:17px;color:var(--ink);margin-top:0}
 /* quran */
 .ayah{padding:18px 0;border-bottom:1px solid var(--line)}
 .ayah .a{font-family:'Amiri Quran','Amiri',var(--fa);font-size:28px;line-height:2.1;direction:rtl;text-align:right}

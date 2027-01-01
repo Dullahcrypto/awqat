@@ -19,6 +19,7 @@ function applyTheme() {
   const html = document.documentElement, t = effectiveTheme(), sky = phase();
   if (html.dataset.theme !== t) html.dataset.theme = t;
   if (html.dataset.sky !== sky) html.dataset.sky = sky;
+  html.dataset.read = setting('reading');
   // On Today the bar above the page takes the color of the photo's sky.
   const css = getComputedStyle(html), top = (location.hash.slice(1) || '/') === '/' ? css.getPropertyValue('--sky').trim() : '';
   const bg = top || css.getPropertyValue('--bg').trim();
@@ -114,6 +115,16 @@ document.addEventListener('click', async (e) => {
       setSetting('mushaf', v);
       if (v === 'maki') toast('Mushaf Maki page layout is coming soon');
       render(true); break;
+    case 'reading': {
+      // Only what shows changes, so nothing loads again and your place on the page stays.
+      const bar = el.closest('.readbar').getBoundingClientRect().bottom;
+      const here = [...document.querySelectorAll('.ayah, .list .li')].find((x) => x.getBoundingClientRect().bottom > bar + 8);
+      const was = here && here.getBoundingClientRect().top;
+      setSetting('reading', v); document.documentElement.dataset.read = v;
+      el.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === el));
+      if (here && window.scrollY > 0) window.scrollBy(0, here.getBoundingClientRect().top - (was < bar ? bar : was));
+      break;
+    }
     case 'rotate': P.ps.preview = await rotate(P.ps.preview); P.ps.crop = { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }; render(true); break;
     case 'retake': P.ps.preview = null; P.ps.cropping = false; P.ps.failed = false; render(true); break;
     case 'read': {

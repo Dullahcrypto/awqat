@@ -145,6 +145,27 @@ const jobs = [
     await p.route('https://images.unsplash.com/**', (r) => r.abort()); await p.addInitScript((d) => { for (const k in d) localStorage.setItem('awqat:' + k, JSON.stringify(d[k])); }, saved);
     await p.goto(base + '#/'); await p.waitForSelector('.shots.plain .sky'); await p.waitForTimeout(600); await shot(p, '36-no-photos', false);
   },
+  // Arabic, translation or both, in the Qur'an
+  async () => {
+    const p = await open('#/surah/67'); await p.waitForSelector('.ayah', { timeout: 20000 }); await shot(p, '40-surah-both', false);
+    const see = () => p.evaluate(() => ['.ayah .a', '.ayah .e'].map((s) => !!document.querySelector(s).offsetHeight).join());
+    assert.equal(await see(), 'true,true');
+    // Halfway down, the choice is still on screen, and switching keeps the same ayah in view
+    await p.evaluate(() => { const b = document.querySelector('.readbar').offsetHeight; scrollTo(0, document.querySelector('#a12').getBoundingClientRect().top + scrollY - b - 4); }); await p.waitForTimeout(200);
+    const top = () => p.evaluate(() => { const b = document.querySelector('.readbar').getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) return 'bar gone'; return [...document.querySelectorAll('.ayah')].find((x) => x.getBoundingClientRect().bottom > b.bottom + 8).id; });
+    assert.equal(await top(), 'a12');
+    await p.click('[data-act=reading][data-v=ar]'); assert.equal(await see(), 'true,false'); assert.equal(await top(), 'a12'); await shot(p, '41-surah-arabic', false);
+    await p.click('[data-act=reading][data-v=en]'); assert.equal(await see(), 'false,true'); assert.equal(await top(), 'a12'); await shot(p, '42-surah-translation', false);
+    assert.equal(await p.locator('.ayah .num:visible').count(), 30, 'every ayah keeps its number');
+    // It is remembered, and Duas and Hadith follow it
+    await p.evaluate(() => { location.hash = '#/duas'; }); await p.waitForTimeout(400); await p.reload(); await p.waitForSelector('.readbar');
+    assert.equal(await p.getAttribute('[data-act=reading][data-v=en]', 'aria-pressed'), 'true');
+    assert.equal(await p.locator('.list .t-ar:visible').count(), 0); assert.ok(await p.locator('.list .t-en:visible').count() > 5);
+    await p.click('[data-act=reading][data-v=ar]'); assert.equal(await p.locator('.list .t-en:visible').count(), 0); await shot(p, '43-duas-arabic', false);
+    await p.evaluate(() => { location.hash = '#/hadith'; }); await p.waitForSelector('.card .t-ar', { timeout: 20000 });
+    assert.equal(await p.locator('.card .t-en:visible').count(), 0); await shot(p, '44-hadith-arabic', false);
+    await p.click('[data-act=reading][data-v=both]'); assert.equal(await p.locator('.card .t-en:visible').count(), 1);
+  },
   // Every look can be picked from Today
   async () => {
     const p = await open('#/'); await p.click('[data-act=themes]'); await p.waitForTimeout(500); await shot(p, '33-looks', false);

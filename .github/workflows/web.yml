@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: new }
       - uses: actions/checkout@v4
-        with: { path: old, ref: 017546732a60476841720056952237e426ce4a1d }
+        with: { path: old, ref: b5de300f009a4b70bd7276c7eea934e983348465 }
       - run: |
           mv old new /tmp/ && find /tmp/old -type f -exec touch -d '1 day ago' {} + && find /tmp/new -type f -exec touch {} + && ln -s /tmp/old /tmp/site && mkdir /tmp/t && cp /tmp/new/tests/upgrade.mjs /tmp/t/ && cd /tmp/t
           npm init -y >/dev/null && npm i --silent playwright && npx playwright install --with-deps webkit chromium >/dev/null 2>&1
