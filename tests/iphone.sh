@@ -13,7 +13,7 @@ done
 (cd $S && python3 -m http.server 8002 >/dev/null 2>&1 &)
 ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];a=[x for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']];p=[x for x in a if x['name']=='iPhone 17 Pro'] or a;print(p[0]['udid'],file=sys.stdout);print(p[0]['name'],file=sys.stderr)")
 xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
-go() { xcrun simctl openurl $ID "http://localhost:8002/$2"; sleep ${3:-7}; xcrun simctl io $ID screenshot /tmp/pics/$1.png >/dev/null 2>&1; }
+go() { for i in 1 2 3 4; do xcrun simctl openurl $ID "http://localhost:8002/$2" && break; sleep 15; done; sleep ${3:-7}; xcrun simctl io $ID screenshot /tmp/pics/$1.png >/dev/null 2>&1; }
 go warm "new/seed.html?p=duas&r=ar" 25
 go new-duas "new/seed.html?p=duas&r=ar"; go old-duas "old/seed.html?p=duas&r=ar"
 go new-hadith "new/seed.html?p=hadith&r=ar" 10; go old-hadith "old/seed.html?p=hadith&r=ar" 10

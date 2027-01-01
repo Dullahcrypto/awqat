@@ -8,7 +8,7 @@ def font(p):
     t = TTFont(p); t.flavor = None; b = io.BytesIO(); t.save(b)
     return hb.Font(hb.Face(b.getvalue())), set(t.getBestCmap())
 
-AR = re.compile(r'[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+')
+AR = re.compile(r'[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFC]+')
 def check(path, texts, label):
     f, cmap = font(path); miss, split, words = {}, {}, {w for t in texts for w in AR.findall(t)}
     for w in words:
