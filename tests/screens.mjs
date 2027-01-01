@@ -150,6 +150,8 @@ const jobs = [
     const p = await open('#/surah/67'); await p.waitForSelector('.ayah', { timeout: 20000 }); await shot(p, '40-surah-both', false);
     const see = () => p.evaluate(() => ['.ayah .a', '.ayah .e'].map((s) => !!document.querySelector(s).offsetHeight).join());
     assert.equal(await see(), 'true,true');
+    const bare = (s) => s.replace(/[^\u0621-\u064A]/g, '');
+    assert.ok(!bare(await p.textContent('#a1 .a')).startsWith('بسم'), 'the Bismillah shows once'); assert.ok(bare(await p.textContent('#a1 .a')).startsWith('تبرك'), 'the first ayah is whole');
     // Halfway down, the choice is still on screen, and switching keeps the same ayah in view
     await p.evaluate(() => { const b = document.querySelector('.readbar').offsetHeight; scrollTo(0, document.querySelector('#a12').getBoundingClientRect().top + scrollY - b - 4); }); await p.waitForTimeout(200);
     const top = () => p.evaluate(() => { const b = document.querySelector('.readbar').getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) return 'bar gone'; return [...document.querySelectorAll('.ayah')].find((x) => x.getBoundingClientRect().bottom > b.bottom + 8).id; });
@@ -157,6 +159,11 @@ const jobs = [
     await p.click('[data-act=reading][data-v=ar]'); assert.equal(await see(), 'true,false'); assert.equal(await top(), 'a12'); await shot(p, '41-surah-arabic', false);
     await p.click('[data-act=reading][data-v=en]'); assert.equal(await see(), 'false,true'); assert.equal(await top(), 'a12'); await shot(p, '42-surah-translation', false);
     assert.equal(await p.locator('.ayah .num:visible').count(), 30, 'every ayah keeps its number');
+    // Every surah that opens with the Bismillah, and the two that don't
+    const firsts = await p.evaluate(async () => { const { afterBismillah } = await import('./js/pages.js'); const j = await (await fetch('https://api.alquran.cloud/v1/quran/quran-uthmani')).json(); return j.data.surahs.map((s) => [s.number, s.ayahs[0].text, afterBismillah(s.ayahs[0].text)]); });
+    assert.equal(firsts.length, 114);
+    for (const [n, was, now] of firsts) { if (n === 1) continue; assert.ok(now.length && !bare(now).startsWith('بسم'), 'surah ' + n); assert.ok(was.endsWith(now), 'surah ' + n + ' kept whole'); assert.equal(was !== now, n !== 9, 'surah ' + n); }
+    console.log('BISMILLAH checked in all 114 surahs');
     // It is remembered, and Duas and Hadith follow it
     await p.evaluate(() => { location.hash = '#/duas'; }); await p.waitForTimeout(400); await p.reload(); await p.waitForSelector('.readbar');
     assert.equal(await p.getAttribute('[data-act=reading][data-v=en]', 'aria-pressed'), 'true');

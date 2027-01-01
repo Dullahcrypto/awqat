@@ -191,6 +191,11 @@ export function qibla() {
 }
 
 // ---------- QUR'AN ----------
+/** The source puts the Bismillah inside a surah's first ayah. It's shown above the surah, so it comes off here. */
+export function afterBismillah(t) {
+  const words = t.replace(/^\uFEFF/, '').trim().split(/\s+/), bare = (w) => (w || '').replace(/[^\u0621-\u064A\u0671]/g, '');
+  return bare(words[0]) === 'بسم' && /لرح/.test(bare(words[2])) && words.length > 4 ? words.slice(4).join(' ') : t;
+}
 const READ = [['ar', 'Arabic'], ['both', 'Both'], ['en', 'Translation']];
 /** Arabic, translation or both. One choice for the Qur'an, Hadith and Duas, and it stays on screen while reading. */
 const readbar = () => `<div class="readbar"><div class="seg" role="group" aria-label="What to read">${READ.map(([k, n]) => `<button data-act="reading" data-v="${k}" aria-pressed="${setting('reading') === k}">${n}</button>`).join('')}</div></div>`;
@@ -218,7 +223,7 @@ export function surah(data, n) {
   <div style="text-align:center;margin:20px 22px 6px;display:flex;flex-direction:column;gap:4px"><span class="ar" style="font-size:34px">${esc(ar.name)}</span><span class="small muted">${esc(ar.englishNameTranslation)}, ${ar.numberOfAyahs} ayahs, ${esc(ar.revelationType)}</span></div>
   ${n !== 1 && n !== 9 ? `<p class="ar t-ar" lang="ar" style="text-align:center;font-size:26px;margin:14px 0 0">${BISMILLAH}</p><p class="only-en pad" style="text-align:center;margin-top:14px">In the name of Allah, the Entirely Merciful, the Especially Merciful.</p>` : ''}
   <div class="list">${ar.ayahs.map((a, i) => {
-    let t = a.text; if (n !== 1 && i === 0) t = t.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
+    let t = a.text; if (n !== 1 && i === 0) t = afterBismillah(t);
     return `<div class="ayah" id="a${a.numberInSurah}"><div class="a t-ar" lang="ar">${esc(t)} <span class="num">${a.numberInSurah}</span></div><div class="e t-en"><span class="num only-en">${a.numberInSurah}</span>${esc(en.ayahs[i].text)}</div>
     <button class="small muted" style="background:none;border:none;padding:8px 0 0;font-weight:600" data-act="bookmark" data-s="${n}" data-a="${a.numberInSurah}" data-name="${esc(ar.englishName)}">Mark as last read</button></div>`; }).join('')}</div>
   <div class="pad" style="display:flex;gap:10px;margin-top:16px">${n > 1 ? `<a class="btn ghost" href="#/surah/${n - 1}">Previous</a>` : ''}${n < 114 ? `<a class="btn" href="#/surah/${n + 1}">Next surah</a>` : ''}</div>
@@ -235,7 +240,7 @@ export function mushaf(data, p) {
       if (a.surah.number !== 1 && a.surah.number !== 9) out += '<div style="text-align:center">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>';
     }
     lastS = a.surah.number;
-    let t = a.text; if (a.surah.number !== 1 && a.numberInSurah === 1) t = t.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
+    let t = a.text; if (a.surah.number !== 1 && a.numberInSurah === 1) t = afterBismillah(t);
     return out + esc(t) + ` <span style="color:#9A7B2F">﴿${a.numberInSurah.toLocaleString('ar-EG')}﴾</span> `;
   }).join('') : '';
   return `<div class="screen">${backbar('Mushaf Madani', '#/quran')}
